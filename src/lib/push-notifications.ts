@@ -96,11 +96,12 @@ export async function subscribeToPushNotifications(): Promise<PushSubscribeResul
  * browser doesn't support push.
  */
 export async function unsubscribeFromPushNotifications(): Promise<string | null> {
-  // In the crew app the subscription is the app's Firebase token. The token
-  // stays with the install; removing the server row is what stops pushes.
-  const crewApp = (window as unknown as { ColegiosCrew?: { pushToken(): string } }).ColegiosCrew;
-  if (crewApp) {
-    const token = crewApp.pushToken();
+  // In the crew or school app the subscription is the app's Firebase token.
+  // The token stays with the install; removing the server row is what stops pushes.
+  const w = window as unknown as { ColegiosCrew?: { pushToken(): string }; ColegiosApp?: { pushToken(): string } };
+  const app = w.ColegiosCrew ?? w.ColegiosApp;
+  if (app) {
+    const token = app.pushToken();
     return token ? `fcm:${token}` : null;
   }
 

@@ -653,7 +653,9 @@ export default function ReceiptModal({
 
                         {receiptData.gatewayPaymentId && (
                             <div className="mt-2 border border-blue-100 bg-blue-50 rounded-lg px-3 py-2 text-xs">
-                                <p className="text-gray-500 mb-0.5">{t("gatewayTxnId")}</p>
+                                <p className="text-gray-500 mb-0.5">
+                                    {receiptData.paymentMethod === "UPI" ? t("upiUtr") : t("gatewayTxnId")}
+                                </p>
                                 <div className="flex items-center gap-2 justify-between">
                                     <span className="font-mono text-blue-700 break-all">
                                         {receiptData.gatewayPaymentId}

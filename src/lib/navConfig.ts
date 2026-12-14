@@ -32,6 +32,7 @@ import {
   ShoppingBag,
   PartyPopper,
   Bus,
+  Smartphone,
   type LucideIcon,
 } from 'lucide-react';
 import type { Messages } from '@/i18n/messages/en';
@@ -214,6 +215,15 @@ export const NAV_CONFIG: NavGroup[] = [
         href: '/dashboard/fees',
         icon: IndianRupee,
         featureFlag: 'fee_management',
+        rbacKey: 'canAccessFees',
+      },
+      {
+        // Direct UPI verification queue (parents pay the school's own UPI ID).
+        id: 'online-payments',
+        label: 'Online payments',
+        href: '/dashboard/fees/online-payments',
+        icon: Smartphone,
+        featureFlag: 'online_fee_payment',
         rbacKey: 'canAccessFees',
       },
       {

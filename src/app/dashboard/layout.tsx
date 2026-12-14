@@ -17,6 +17,7 @@ import PullToRefresh from "@/components/ui/PullToRefresh";
 import { AssistantProvider } from "@/components/assistant/AssistantProvider";
 import { AssistantPanel } from "@/components/assistant/AssistantPanel";
 import { CrewAppPush } from "@/components/transport/live/CrewAppPush";
+import { NativeAppPush } from "@/components/NativeAppPush";
 
 /**
  * The "+" bottom-tab sheet: choose which quick actions sit on the dashboard.
@@ -177,8 +178,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 {t("layout.skipToContent")}
             </a>
 
-            {/* Crew Android app only: its notifications (renders nothing). */}
+            {/* Crew and school Android apps only: their notifications (render nothing). */}
             <CrewAppPush />
+            <NativeAppPush />
 
             <TopBar
                 user={user}

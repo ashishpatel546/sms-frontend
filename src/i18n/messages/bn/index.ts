@@ -9,6 +9,7 @@ import circulars from './circulars.json';
 import classes from './classes.json';
 import common from './common.json';
 import dashboard from './dashboard.json';
+import directUpi from './directUpi.json';
 import eventPasses from './eventPasses.json';
 import exams from './exams.json';
 import fees from './fees.json';
@@ -49,6 +50,7 @@ const messages = {
   classes,
   common,
   dashboard,
+  directUpi,
   eventPasses,
   exams,
   fees,

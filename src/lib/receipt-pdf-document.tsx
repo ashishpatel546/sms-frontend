@@ -441,7 +441,9 @@ function ReceiptDocument({ data, school, isAdmin }: Props) {
 
                     {data.gatewayPaymentId && (
                         <View style={s.gwBox}>
-                            <Text style={s.gwLbl}>Gateway Transaction ID</Text>
+                            <Text style={s.gwLbl}>
+                                {data.paymentMethod === 'UPI' ? 'UPI reference (UTR)' : 'Gateway Transaction ID'}
+                            </Text>
                             <Text style={s.gwId}>{data.gatewayPaymentId}</Text>
                             {data.gatewayOrderId && (
                                 <Text style={s.gwOrd}>Order: {data.gatewayOrderId}</Text>

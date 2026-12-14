@@ -10,6 +10,7 @@ import { getUser, logout, getRefreshToken, setTokens, resetRefreshState } from "
 import { getSchoolSlug } from "@/lib/env";
 import { API_BASE_URL } from "@/lib/api";
 import NotificationPermissionBanner from "@/components/NotificationPermissionBanner";
+import { NativeAppPush } from "@/components/NativeAppPush";
 import { useSchoolInfo } from "@/lib/useSchoolInfo";
 import { ThemePicker } from "@/components/ui/ThemePicker";
 import { LanguagePicker } from "@/components/ui/LanguagePicker";
@@ -102,6 +103,8 @@ export default function ParentDashboardLayout({ children }: { children: React.Re
                 {tl("skipToContent")}
             </a>
             <NotificationPermissionBanner />
+            {/* School Android app only: its notifications (renders nothing). */}
+            <NativeAppPush />
 
             {/* ── The walnut bar ─────────────────────────────────────────── */}
             <header className="rail-surface sticky top-0 z-50 border-b border-rail-line px-4 pt-[env(safe-area-inset-top)]">

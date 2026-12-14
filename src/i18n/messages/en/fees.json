@@ -154,6 +154,7 @@
     "collectedBy": "Collected by:",
     "processedVia": "Processed via:",
     "gatewayTxnId": "Gateway Transaction ID",
+    "upiUtr": "UPI reference (UTR)",
     "order": "Order: {id}",
     "remarks": "Remarks: {remarks}",
     "signature": "Authorized Signature",

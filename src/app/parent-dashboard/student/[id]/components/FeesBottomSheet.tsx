@@ -17,6 +17,8 @@ interface FeesBottomSheetProps {
     studentInfo: { firstName: string; lastName: string; className?: string; sectionName?: string };
     /** School feature flag: when false, the online payment gateway is hidden */
     paymentEnabled: boolean;
+    /** Fee keys in a UPI payment still waiting for the parent's UTR. */
+    lockedKeys?: Set<string>;
 }
 
 export default function FeesBottomSheet({
@@ -30,6 +32,7 @@ export default function FeesBottomSheet({
     onViewFull,
     studentInfo,
     paymentEnabled,
+    lockedKeys,
 }: FeesBottomSheetProps) {
     const t = useTranslations("parent");
     const tc = useTranslations("common");
@@ -51,7 +54,12 @@ export default function FeesBottomSheet({
         return sum + (item ? item.amount : 0);
     }, 0);
 
-    const allSelected = allDueItems.length > 0 && selectedKeys.length === allDueItems.length;
+    const tu = useTranslations("directUpi.parent");
+    // A month already in a UPI payment can't be selected again.
+    const lockLabel = (item: { key: string; pendingUpiClaim?: unknown }): string | null =>
+        item.pendingUpiClaim ? tu("pendingBadge") : lockedKeys?.has(item.key) ? tu("status.AWAITING_UTR") : null;
+    const payableItems = allDueItems.filter((x) => !lockLabel(x));
+    const allSelected = payableItems.length > 0 && selectedKeys.length === payableItems.length;
 
     // Lock scroll when open
     useEffect(() => {
@@ -73,7 +81,7 @@ export default function FeesBottomSheet({
         );
 
     const toggleAll = () =>
-        setSelectedKeys(allSelected ? [] : allDueItems.map((x) => x.key));
+        setSelectedKeys(allSelected ? [] : payableItems.map((x) => x.key));
 
     const handleViewLastReceipt = () => {
         if (!lastPaid) return;
@@ -201,7 +209,7 @@ export default function FeesBottomSheet({
                                                             : "bg-slate-50 border-slate-200"
                                                         } ${paymentEnabled ? "cursor-pointer hover:border-slate-300" : ""}`}
                                                     >
-                                                        {paymentEnabled && (
+                                                        {paymentEnabled && !lockLabel(item) && (
                                                             <input
                                                                 type="checkbox"
                                                                 checked={isSelected}
@@ -213,6 +221,9 @@ export default function FeesBottomSheet({
                                                             <div className="flex items-center justify-between gap-2">
                                                                 <span className="text-sm font-semibold text-slate-800 truncate">
                                                                     {item.label ?? item.monthKey}
+                                                                    {lockLabel(item) && (
+                                                                        <span className="ml-2 text-[10px] px-2 py-0.5 bg-accent-info-tint text-accent-info-deep rounded-full font-bold uppercase tracking-wider">{lockLabel(item)}</span>
+                                                                    )}
                                                                 </span>
                                                                 <span className="text-sm font-bold text-slate-900 shrink-0">
                                                                     ₹{Number(item.amount).toLocaleString()}

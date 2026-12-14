@@ -154,6 +154,7 @@
     "collectedBy": "জমা নিয়েছেন:",
     "processedVia": "যার মাধ্যমে:",
     "gatewayTxnId": "গেটওয়ে লেনদেন ID",
+    "upiUtr": "UPI রেফারেন্স (UTR)",
     "order": "অর্ডার: {id}",
     "remarks": "মন্তব্য: {remarks}",
     "signature": "অনুমোদিত স্বাক্ষর",
