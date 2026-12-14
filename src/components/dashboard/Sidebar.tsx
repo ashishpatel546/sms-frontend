@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useRoleLabel } from "@/i18n/useRoleLabel";
 import { ChevronDown, ChevronRight, Lock, LogOut, User, X } from "lucide-react";
+import { GetNativeAppLink } from "@/components/GetNativeApp";
 import { NAV_CONFIG, isNavItemUnlocked } from "@/lib/navConfig";
 import { useRbac } from "@/lib/rbac";
 import { useSchoolFeatures } from "@/lib/useSchoolFeatures";
@@ -368,6 +369,10 @@ export function Sidebar({ collapsed, isMobileOpen, onMobileClose }: SidebarProps
                                     {tc("action.signOut")}
                                 </button>
                             </div>
+                            <GetNativeAppLink
+                                onClick={onMobileClose}
+                                className="flex items-center justify-center gap-1.5 rounded-md py-1.5 text-[12px] font-medium text-rail-ink-muted transition-colors hover:bg-rail-hover hover:text-rail-ink"
+                            />
                         </div>
                     ) : (
                         /* Collapsed state — avatar + logout stacked */
