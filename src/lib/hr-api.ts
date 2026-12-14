@@ -7,34 +7,14 @@ import { getEnv } from './env';
 
 const base = () => getEnv('API_URL') || 'http://localhost:3000';
 
-/**
- * Returns true when the app is running as an installed PWA (standalone mode).
- * Covers: iOS Safari Add-to-Home-Screen, Android Chrome/Edge PWA, desktop PWA.
- */
-function isPwa(): boolean {
-  if (typeof window === 'undefined') return false;
-  // iOS Safari
-  if ((window.navigator as any).standalone === true) return true;
-  // Chrome / Android / Desktop
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    window.matchMedia('(display-mode: fullscreen)').matches ||
-    window.matchMedia('(display-mode: minimal-ui)').matches
-  );
-}
-
 async function req<T>(
   method: string,
   path: string,
   body?: unknown,
 ): Promise<T> {
-  const extraHeaders: Record<string, string> = {};
-  if (isPwa()) extraHeaders['X-PWA-Context'] = '1';
-
   const res = await authFetch(`${base()}${path}`, {
     method,
     body: body !== undefined ? JSON.stringify(body) : undefined,
-    headers: extraHeaders,
   });
   if (!res.ok) {
     const err: any = new Error('HR API error');
@@ -141,6 +121,48 @@ export type StaffAttendanceStatus =
  */
 export type DailyAttendanceStatus = StaffAttendanceStatus | 'NOT_MARKED';
 export type AttendanceMethod = 'MANUAL' | 'WEBAUTHN' | 'GEOFENCE' | 'BYPASS';
+/** A proof signed on the registered phone by the Colegios app. */
+export interface AppProof {
+  payload: string;
+  signature: string;
+}
+
+export interface AppDevice {
+  id: number;
+  staffId: number;
+  deviceModel: string | null;
+  appVersion: string | null;
+  securityLevel: string;
+  registeredAt: string;
+  lastUsedAt: string | null;
+}
+
+export interface AppAttendanceStatus {
+  /** The staff member's registered phone; installId tells it from others. */
+  device: (AppDevice & { installId: string }) | null;
+  /** An HR permit to register a (new) phone, while it lasts. */
+  permit: { expiresAt: string } | null;
+}
+
+export interface AppRegistration {
+  publicKey: string;
+  attestation: string[];
+  androidId: string;
+  installId: string;
+  deviceModel?: string;
+  appVersion?: string;
+}
+
+export interface AppDeviceRow extends AppDevice {
+  staffName: string;
+  employeeCode: number | null;
+  attestation: {
+    googleRoot: boolean | null;
+    verifiedBoot: string | null;
+    osPatchLevel: number | null;
+  };
+}
+
 export type CheckOutReason =
   | 'REGULAR'
   | 'HALF_DAY'
@@ -428,7 +450,11 @@ export interface DeviceRegistrationRow {
   isRegistered: boolean;
   deviceName: string | null;
   registeredAt: string | null;
-  biometricId: number | null;
+  lastUsedAt: string | null;
+  /** The staff member's active attendance phone (Colegios app). */
+  appDeviceId: number | null;
+  /** Set while an unused HR permit to register or move a phone is open. */
+  permitExpiresAt: string | null;
 }
 
 export interface WebauthnRegistrationPermit {
@@ -550,47 +576,59 @@ export const hrApi = {
       clientTimestamp?: string;
       overrideReason?: string;
     }) => req<StaffAttendanceRecord>('POST', '/hr/staff-attendance', data),
+    // Self check-in/out/resolve: only from the Colegios app on the staff
+    // member's registered phone. `proof` comes from lib/app-attendance.ts.
     selfCheckIn: (data: {
-      lat: number;
-      lng: number;
-      /**
-       * `GeolocationCoordinates.accuracy` in metres. Required — the server
-       * rejects the request without it rather than assuming the coordinates
-       * can be trusted. See `acquirePreciseFix` in `lib/geolocation.ts`.
-       */
-      accuracy: number;
-      clientTimestamp?: string;
-      checkInTime?: string;
+      proof: AppProof;
       status?: 'PRESENT' | 'LATE' | 'HALF_DAY';
-      webauthnAssertion: any;
     }) =>
       req<StaffAttendanceRecord>(
         'POST',
         '/hr/staff-attendance/self-checkin',
         data,
       ),
-    selfCheckOut: (data: {
-      lat: number;
-      lng: number;
-      /** Required, for the same reason as on check-in. */
-      accuracy: number;
-      clientTimestamp?: string;
-      checkOutTime?: string;
-      reason: CheckOutReason;
-      statusOverride?: 'PRESENT' | 'LATE' | 'HALF_DAY';
-      webauthnAssertion: any;
-    }) =>
+    selfCheckOut: (data: { proof: AppProof; reason: CheckOutReason }) =>
       req<StaffAttendanceRecord>(
         'POST',
         '/hr/staff-attendance/self-checkout',
         data,
       ),
-    resolvePending: (data: { pendingDate: string; webauthnAssertion: any }) =>
+    resolvePending: (data: { pendingDate: string; proof: AppProof }) =>
       req<StaffAttendanceRecord>(
         'POST',
         '/hr/staff-attendance/resolve-pending',
         data,
       ),
+    /** The attendance phone (Colegios Android app). */
+    app: {
+      status: () =>
+        req<AppAttendanceStatus>('GET', '/hr/staff-attendance/app/status'),
+      registerChallenge: () =>
+        req<{ challenge: string }>(
+          'POST',
+          '/hr/staff-attendance/app/register-challenge',
+          {},
+        ),
+      register: (data: AppRegistration) =>
+        req<{ device: AppDevice }>(
+          'POST',
+          '/hr/staff-attendance/app/register',
+          data,
+        ),
+      challenge: () =>
+        req<{ challenge: string; device: string }>(
+          'POST',
+          '/hr/staff-attendance/app/challenge',
+          {},
+        ),
+      /** HR: every registered phone. */
+      devices: () => req<AppDeviceRow[]>('GET', '/hr/staff-attendance/app/devices'),
+      /** HR: retire a phone; a new one needs a new permit. */
+      revoke: (id: number, reason?: string) =>
+        req<void>('POST', `/hr/staff-attendance/app/devices/${id}/revoke`, {
+          reason,
+        }),
+    },
     pendingCheckouts: () =>
       req<HrPendingCheckoutItem[]>(
         'GET',
@@ -800,46 +838,6 @@ export const hrApi = {
           'GET',
           '/hr/staff-attendance/webauthn/my-permit-status',
         ),
-      /**
-       * Step 1 before self-check-in or self-check-out: fetch a one-time
-       * WebAuthn auth challenge bound to the current user's enrolled credentials.
-       * Pass the result to startAuthentication({ optionsJSON }) from
-       * @simplewebauthn/browser, then include the assertion in the check-in/out body.
-       */
-      selfGetAuthChallenge: () =>
-        req<any>(
-          'POST',
-          '/hr/staff-attendance/webauthn/self/auth-challenge',
-          {},
-        ),
-      selfGetRegOptions: (devicePublicKey?: string) =>
-        req<any>(
-          'POST',
-          '/hr/staff-attendance/webauthn/self/register-options',
-          { devicePublicKey },
-        ),
-      selfVerifyReg: (
-        response: any,
-        deviceName?: string,
-        devicePublicKey?: string,
-        deviceSignature?: string,
-      ) =>
-        req<StaffBiometric>(
-          'POST',
-          '/hr/staff-attendance/webauthn/self/register-verify',
-          { response, deviceName, devicePublicKey, deviceSignature },
-        ),
-      myCredentials: () =>
-        req<StaffBiometric[]>(
-          'GET',
-          '/hr/staff-attendance/webauthn/self/credentials',
-        ),
-      deleteMyCredential: (id: number) =>
-        req<void>(
-          'DELETE',
-          `/hr/staff-attendance/webauthn/self/credentials/${id}`,
-        ),
-
       // Kiosk authentication
       getAuthOptions: (employeeCode: number) =>
         req<any>(

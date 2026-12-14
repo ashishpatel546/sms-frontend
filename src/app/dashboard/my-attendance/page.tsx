@@ -4,7 +4,7 @@
 "use no memo";
 
 import { useState, useEffect } from "react";
-import { hrApi, StaffAttendanceRecord, StaffBiometric, WebauthnPermitStatus, CheckOutReason, TodayAttendanceStatus, type StaffAttendanceStatus, type AttendanceMethod } from "@/lib/hr-api";
+import { hrApi, StaffAttendanceRecord, CheckOutReason, TodayAttendanceStatus, type StaffAttendanceStatus, type AttendanceMethod, type AppAttendanceStatus } from "@/lib/hr-api";
 import { useLocale, useTranslations } from "next-intl";
 import { INTL_LOCALE, type Locale } from "@/i18n/config";
 import {
@@ -14,18 +14,16 @@ import {
   type CheckoutPreviewStatus,
 } from "@/lib/attendance-settings-api";
 import toast, { Toaster } from "react-hot-toast";
-import { startRegistration, startAuthentication } from "@simplewebauthn/browser";
-import { getOrCreateDeviceKeyPair, signChallenge, getDevicePublicKey, clearDeviceKeyPair } from "@/lib/device-crypto";
 import { todayLocalDate, formatTime } from "@/lib/utils";
+import { describeAccuracy, DEFAULT_TARGET_ACCURACY_M } from "@/lib/geolocation";
 import {
-  acquirePreciseFix,
-  describeAccuracy,
-  fixErrorMessage,
-  GeolocationFixError,
-  DEFAULT_TARGET_ACCURACY_M,
-  type PreciseFix,
-} from "@/lib/geolocation";
-import { useHelperMessage } from "@/i18n/useHelperMessage";
+  appAttendance,
+  appAttendanceSupported,
+  AppAttendanceError,
+  type AppAttendanceInfo,
+} from "@/lib/app-attendance";
+import { nativeApp } from "@/lib/native-app";
+import { PhonePanel } from "./PhonePanel";
 import { PieChart, Pie, ResponsiveContainer, Tooltip } from "recharts";
 import { ATTENDANCE_TONE, attendanceCellClass } from "@/lib/attendanceColors";
 import { CHART_TOOLTIP } from "@/lib/chartTokens";
@@ -42,6 +40,9 @@ dayjs.extend(duration);
  * today-status/monthly endpoints return now carries `isLate` alongside `status`.
  */
 type AttendanceRow = StaffAttendanceRecord & { isLate?: boolean };
+
+/** What hr-api throws for a refused request. */
+type ServerError = { info?: { code?: string; message?: string | string[] } };
 
 const MONTH_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const WEEKDAYS = ["su", "mo", "tu", "we", "th", "fr", "sa"] as const;
@@ -158,7 +159,6 @@ function GpsPrecision({ accuracy, settling }: { accuracy: number | null; settlin
 }
 
 export default function MyAttendancePage() {
-  const helperText = useHelperMessage();
   const t = useTranslations("hr");
   const tm = useTranslations("hr.myAttendance");
   const tc = useTranslations("common");
@@ -209,51 +209,70 @@ export default function MyAttendancePage() {
   const [pendingCheckOut, setPendingCheckOut] = useState<TodayAttendanceStatus["pendingCheckOut"]>(null);
 
 
-  // Biometric registration state
-  const [biometrics, setBiometrics] = useState<StaffBiometric[]>([]);
-  const [biometricsLoading, setBiometricsLoading] = useState(true);
-  const [permitStatus, setPermitStatus] = useState<WebauthnPermitStatus>({ allowed: false });
+  // ── Attendance phone ──────────────────────────────────────────────────────
+  // Self check-in works only in the Colegios Android app on the staff member's
+  // registered phone (lib/app-attendance.ts). `phone` is what the server knows,
+  // `appInfo` what the app on this phone says.
+  const [appSupported, setAppSupported] = useState<boolean | null>(null);
+  const [inOldApp, setInOldApp] = useState(false);
+  const [appInfo, setAppInfo] = useState<AppAttendanceInfo | null>(null);
+  const [phone, setPhone] = useState<AppAttendanceStatus | null>(null);
+  const [phoneLoading, setPhoneLoading] = useState(true);
+  const [notStaff, setNotStaff] = useState(false);
   const [regState, setRegState] = useState<"idle" | "registering" | "done" | "error">("idle");
   const [regMsg, setRegMsg] = useState("");
-  const [deviceName, setDeviceName] = useState("");
-  const [showRegPanel, setShowRegPanel] = useState(false);
-  const [inPwa, setInPwa] = useState<boolean | null>(null); // null = not yet detected
+  const [locationOff, setLocationOff] = useState(false);
 
-  // Detect PWA mode on client only (avoids SSR mismatch)
+  async function refreshPhone() {
+    const supported = appAttendanceSupported();
+    setAppSupported(supported);
+    setInOldApp(!supported && nativeApp() !== null);
+    try {
+      setPhone(await hrApi.attendance.app.status());
+    } catch (e) {
+      if ((e as ServerError)?.info?.code === "NO_STAFF_PROFILE") setNotStaff(true);
+    }
+    if (supported) {
+      try {
+        setAppInfo(await appAttendance.info());
+      } catch { /* the buttons stay hidden; the error shows on use */ }
+    }
+    setPhoneLoading(false);
+  }
+
   useEffect(() => {
-    const standalone =
-      (window.navigator as any).standalone === true ||
-      window.matchMedia('(display-mode: standalone)').matches ||
-      window.matchMedia('(display-mode: fullscreen)').matches ||
-      window.matchMedia('(display-mode: minimal-ui)').matches;
-    setInPwa(standalone);
+    queueMicrotask(() => { void refreshPhone(); });
   }, []);
 
-  // null  = indeterminate (no biometrics yet, or biometric has no devicePublicKey stored)
-  // true  = this device's key matches the registered biometric
-  // false = this device is NOT the registered device
-  const [isOwnDevice, setIsOwnDevice] = useState<boolean | null>(null);
+  /** This phone holds the key the server has on record for this staff member. */
+  const thisPhone = !!(
+    phone?.device &&
+    appInfo?.hasKey &&
+    appInfo.device === phone.device.installId
+  );
+  const busy = (st: CheckInState) =>
+    st === "locating" || st === "authenticating" || st === "submitting";
 
-  useEffect(() => {
-    const registeredKey = biometrics[0]?.devicePublicKey;
-    if (!registeredKey) {
-      setIsOwnDevice(null); // can't determine without a stored key (old credential)
-      return;
-    }
-    getDevicePublicKey().then((currentKey) => {
-      setIsOwnDevice(currentKey === registeredKey);
-    });
-  }, [biometrics]);
-
-  async function refreshBiometrics() {
-    try {
-      const [creds, permit] = await Promise.all([
-        hrApi.attendance.webauthn.myCredentials(),
-        hrApi.attendance.webauthn.myPermitStatus(),
-      ]);
-      setBiometrics(creds);
-      setPermitStatus(permit);
-    } catch { /* silently ignore — biometrics section is optional */ }
+  /** A message for an app or server refusal, in the user's language. */
+  function explain(e: unknown, fallback: string): string {
+    const code = e instanceof AppAttendanceError ? e.code : (e as ServerError)?.info?.code;
+    const raw = e instanceof AppAttendanceError ? e.message : (e as ServerError)?.info?.message;
+    setLocationOff(code === "location_off");
+    const key =
+      code && code.startsWith("ATTESTATION_") ? "attestation"
+      : code === "PROOF_EXPIRED" || code === "STALE_LOCATION" || code === "CHALLENGE_EXPIRED" ? "retry"
+      : code === "PROOF_SIGNATURE" || code === "PROOF_DEVICE" || code === "other_device" || code === "NO_DEVICE" ? "otherPhone"
+      : code === "not_enrolled" || code === "update_required" || code === "unavailable" ? "noLock"
+      : code;
+    const known = [
+      "cancelled", "locked_out", "location_denied", "approximate", "location_off", "no_location",
+      "key_invalidated", "no_key", "noLock", "no_hardware", "keygen_failed", "MOCK_LOCATION",
+      "PHONE_TAKEN", "NO_PERMIT", "retry", "otherPhone", "attestation", "APP_REQUIRED",
+    ];
+    if (key && known.includes(key)) return tm(`app.err.${key}` as Parameters<typeof tm>[0]);
+    // Geofence refusals carry the server's own explanation (inside/outside,
+    // or the phone cannot tell precisely enough where it is).
+    return (Array.isArray(raw) ? raw.join(", ") : raw) || fallback;
   }
 
   // Load today's status (todayRecord + pending checkout) on mount
@@ -296,24 +315,6 @@ export default function MyAttendancePage() {
     return () => { cancelled = true; };
   }, [month, year, refreshKey]);
 
-  useEffect(() => {
-    let cancelled = false;
-    const doLoad = async () => {
-      // Run both calls independently so one failure doesn't block the other
-      try {
-        const creds = await hrApi.attendance.webauthn.myCredentials();
-        if (!cancelled) setBiometrics(creds);
-      } catch { /* no staff profile or API error — credentials stay empty */ }
-      try {
-        const permit = await hrApi.attendance.webauthn.myPermitStatus();
-        if (!cancelled) setPermitStatus(permit);
-      } catch { /* ignore — permit status stays at default { allowed: false } */ }
-      if (!cancelled) setBiometricsLoading(false);
-    };
-    doLoad();
-    return () => { cancelled = true; };
-  }, []);
-
   // Load school holidays once — used to mark HOLIDAY days in the calendar
   useEffect(() => {
     let cancelled = false;
@@ -328,126 +329,47 @@ export default function MyAttendancePage() {
     return () => { cancelled = true; };
   }, []);
 
-  const handleRegisterDevice = async () => {
+  const handleRegisterPhone = async () => {
     setRegState("registering");
-    setRegMsg(tm("regFollowPrompt"));
+    setRegMsg(tm("app.registering"));
     try {
-      // Get or generate the device's ECDSA key pair from IndexedDB.
-      // The private key is non-extractable — it never leaves this browser.
-      const { publicKeySpki, privateKey } = await getOrCreateDeviceKeyPair();
-
-      // Check for cross-user device conflict and obtain the WebAuthn challenge.
-      const options = await hrApi.attendance.webauthn.selfGetRegOptions(publicKeySpki);
-
-      // Sign the WebAuthn challenge with the device private key.
-      // The server verifies this signature to confirm we own the private key.
-      const deviceSignature = await signChallenge(options.challenge, privateKey);
-
-      // Run the actual WebAuthn registration (biometric prompt).
-      const regResponse = await startRegistration({ optionsJSON: options });
-
-      // Submit everything: WebAuthn response + device public key + signature.
-      await hrApi.attendance.webauthn.selfVerifyReg(
-        regResponse,
-        deviceName || undefined,
-        publicKeySpki,
-        deviceSignature,
-      );
+      await appAttendance.register();
       setRegState("done");
-      setRegMsg(tm("regSuccess"));
-      toast.success(tm("regToast"));
-      refreshBiometrics();
-    } catch (e: any) {
-      const info = e?.info ?? {};
-      if (info.code === 'DEVICE_TAKEN' || info.statusCode === 409) {
-        setRegState("error");
-        setRegMsg(
-          info.message ??
-          tm("deviceTaken")
-        );
-        return;
-      }
-      const msg = info.message ?? e?.message ?? tm("regFailed");
+      setRegMsg(tm("app.registered"));
+      toast.success(tm("app.registered"));
+      await refreshPhone();
+    } catch (e) {
       setRegState("error");
-      setRegMsg(msg);
+      setRegMsg(explain(e, tm("regFailed")));
     }
-  };
-
-  const handleDeleteBiometric = async (id: number) => {
-    if (!confirm(tm("removeConfirm"))) return;
-    try {
-      await hrApi.attendance.webauthn.deleteMyCredential(id);
-      // Wipe the local ECDSA key pair — old identity is now invalid
-      await clearDeviceKeyPair().catch(() => {});
-      toast.success(tm("removed"));
-      refreshBiometrics();
-    } catch { toast.error(t("devices.removeFailed")); }
   };
 
   const handleCheckIn = async () => {
-    if (!navigator.geolocation) { toast.error(tm("noGps")); return; }
-
-    setCheckInState("locating");
-    setCheckInMsg(tm("finding"));
-    setCheckInAccuracy(null);
-
-    // Location and auth challenge in parallel — both are needed before the
-    // biometric prompt, and the challenge fetch is free while GPS settles.
-    // Ordering matters beyond speed: a failed fix must never reach the prompt,
-    // or the user scans a fingerprint only to be told their GPS was no good.
-    let fix: PreciseFix;
-    let challengeOpts: any;
-    try {
-      [fix, challengeOpts] = await Promise.all([
-        acquirePreciseFix({
-          // Live feedback while the fix tightens. Without it a 20s wait looks
-          // like the app has hung, which is what pushes people to give up and
-          // ask HR to mark them manually.
-          onProgress: ({ accuracy }) => setCheckInAccuracy(accuracy),
-        }),
-        hrApi.attendance.webauthn.selfGetAuthChallenge(),
-      ]);
-      setCheckInAccuracy(fix.accuracy);
-    } catch (e: any) {
-      setCheckInState("error");
-      setCheckInMsg(
-        e instanceof GeolocationFixError
-          ? helperText(fixErrorMessage(e))
-          : e?.info?.message ?? e?.message ?? tm("prepFailed")
-      );
-      return;
-    }
-
-    // Biometric prompt — proves this browser holds the enrolled private key
     setCheckInState("authenticating");
-    setCheckInMsg(tm("confirmIdentity"));
-    let assertion: any;
+    setCheckInMsg(tm("app.working"));
+    setCheckInAccuracy(null);
+    setLocationOff(false);
+    let proof;
     try {
-      assertion = await startAuthentication({ optionsJSON: challengeOpts });
-    } catch (e: any) {
+      const r = await appAttendance.prove("check_in", {
+        title: tm("app.promptTitle"),
+        subtitle: tm("app.promptCheckIn"),
+      });
+      proof = r.proof;
+      setCheckInAccuracy(r.accuracy);
+    } catch (e) {
       setCheckInState("error");
-      setCheckInMsg(tm("bioFailed"));
+      setCheckInMsg(explain(e, tm("checkInFailed")));
       return;
     }
 
-    // Submit with GPS + WebAuthn assertion together
     setCheckInState("submitting");
     setCheckInMsg(tm("verifyingMarking"));
     try {
-      const localTime = new Date().toTimeString().slice(0, 8);
-      const isoTime = new Date().toISOString();
-      const record = await hrApi.attendance.selfCheckIn({
-        lat: fix.lat,
-        lng: fix.lng,
-        accuracy: fix.accuracy,
-        clientTimestamp: isoTime,
-        checkInTime: isoTime,
-        status: selectedStatus,
-        webauthnAssertion: assertion,
-      });
+      const record = await hrApi.attendance.selfCheckIn({ proof, status: selectedStatus });
       setTodayRecord(record as any);
       setCheckInState("done");
-      setCheckInMsg(tm("checkedInAs", { status: t(`attendanceStatus.${(record as any).status as StaffAttendanceStatus}`), time: formatTime((record as any).checkInTime, localTime) }));
+      setCheckInMsg(tm("checkedInAs", { status: t(`attendanceStatus.${(record as any).status as StaffAttendanceStatus}`), time: formatTime((record as any).checkInTime) }));
       setRefreshKey((k) => k + 1);
     } catch (e: any) {
       const info = e?.info;
@@ -455,78 +377,42 @@ export default function MyAttendancePage() {
         setPendingCheckOut({ date: info.pendingDate, checkInTime: "—", daysAgo: 1 });
       }
       setCheckInState("error");
-      // The server distinguishes "you are elsewhere" from "your phone cannot
-      // tell where you are", and its message already says which. The old
-      // fallback asserted the first for every failure, so someone standing at
-      // the gate with a weak fix was told to move closer.
-      setCheckInMsg(info?.message ?? tm("checkInFailed"));
+      setCheckInMsg(explain(e, tm("checkInFailed")));
     }
   };
 
   const handleCheckOut = async () => {
-    if (!navigator.geolocation) { toast.error(tm("noGps")); return; }
-
-    setCheckOutState("locating");
-    setCheckOutMsg(tm("finding"));
-    setCheckOutAccuracy(null);
-
-    let fix: PreciseFix;
-    let challengeOpts: any;
-    try {
-      [fix, challengeOpts] = await Promise.all([
-        acquirePreciseFix({
-          onProgress: ({ accuracy }) => setCheckOutAccuracy(accuracy),
-        }),
-        hrApi.attendance.webauthn.selfGetAuthChallenge(),
-      ]);
-      setCheckOutAccuracy(fix.accuracy);
-    } catch (e: any) {
-      setCheckOutState("error");
-      setCheckOutMsg(
-        e instanceof GeolocationFixError
-          ? helperText(fixErrorMessage(e))
-          : e?.info?.message ?? e?.message ?? tm("prepFailed")
-      );
-      return;
-    }
-
     setCheckOutState("authenticating");
-    setCheckOutMsg(tm("confirmIdentity"));
-    let assertion: any;
+    setCheckOutMsg(tm("app.working"));
+    setCheckOutAccuracy(null);
+    setLocationOff(false);
+    let proof;
     try {
-      assertion = await startAuthentication({ optionsJSON: challengeOpts });
-    } catch {
+      const r = await appAttendance.prove("check_out", {
+        title: tm("app.promptTitle"),
+        subtitle: tm("app.promptCheckOut"),
+      });
+      proof = r.proof;
+      setCheckOutAccuracy(r.accuracy);
+    } catch (e) {
       setCheckOutState("error");
-      setCheckOutMsg(tm("bioFailed"));
+      setCheckOutMsg(explain(e, tm("checkOutFailed")));
       return;
     }
 
     setCheckOutState("submitting");
     setCheckOutMsg(tm("recordingCheckout"));
     try {
-      const localTime = new Date().toTimeString().slice(0, 8);
-      const isoTime = new Date().toISOString();
-      // `statusOverride` is deliberately not sent: the backend now always
-      // recomputes PRESENT/HALF_DAY/ABSENT from worked hours on checkout, so
-      // a client-supplied status would be silently ignored. The preview
-      // shown before this call (see `initiateCheckOut`) is the honest signal.
-      const record = await hrApi.attendance.selfCheckOut({
-        lat: fix.lat,
-        lng: fix.lng,
-        accuracy: fix.accuracy,
-        clientTimestamp: isoTime,
-        checkOutTime: isoTime,
-        reason: checkOutReason,
-        webauthnAssertion: assertion,
-      });
+      // The backend recomputes PRESENT/HALF_DAY/ABSENT from worked hours on
+      // checkout; the preview shown before this call is the honest signal.
+      const record = await hrApi.attendance.selfCheckOut({ proof, reason: checkOutReason });
       setTodayRecord(record as any);
       setCheckOutState("done");
-      setCheckOutMsg(tm("checkedOutAt", { time: formatTime((record as any).checkOutTime, localTime) }));
+      setCheckOutMsg(tm("checkedOutAt", { time: formatTime((record as any).checkOutTime) }));
       setRefreshKey((k) => k + 1);
-    } catch (e: any) {
-      const msg = e?.info?.message ?? tm("checkOutFailed");
+    } catch (e) {
       setCheckOutState("error");
-      setCheckOutMsg(msg);
+      setCheckOutMsg(explain(e, tm("checkOutFailed")));
     }
   };
 
@@ -673,21 +559,8 @@ export default function MyAttendancePage() {
           </div>
         </div>
 
-        {/* Wrong-device warning — shown whenever a different device is registered */}
-        {!biometricsLoading && isOwnDevice === false && (
-          <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-xl px-4 py-3 text-xs text-red-800">
-            <span className="text-base shrink-0 mt-0.5">🚫</span>
-            <div>
-              <p className="font-semibold">{tm("wrongDevice")}</p>
-              <p className="mt-0.5 text-red-700">
-                {t.rich("myAttendance.wrongDeviceBody", { strong: (c) => <strong>{c}</strong>, em: (c) => <em>{c}</em>, device: biometrics[0]?.deviceName || tm("anotherDevice") })}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Check-In row — shown when device registered, not yet checked in, no pending block */}
-        {!biometricsLoading && biometrics.length > 0 && !todayRecord && !pendingCheckOut && (
+        {/* Check-In row — only on the registered phone, in the app */}
+        {!phoneLoading && thisPhone && !todayRecord && !pendingCheckOut && (
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <div className="flex items-center gap-2">
               <label className="text-xs font-medium text-gray-600">{tm("statusLabel")}</label>
@@ -703,7 +576,7 @@ export default function MyAttendancePage() {
             </div>
             <button
               onClick={handleCheckIn}
-              disabled={isOwnDevice === false || checkInState === "locating" || checkInState === "authenticating" || checkInState === "submitting"}
+              disabled={busy(checkInState)}
               className="shrink-0 flex items-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow transition-colors"
             >
               {(checkInState === "locating" || checkInState === "authenticating" || checkInState === "submitting") ? <span className="animate-spin">⏳</span> : <span>📍</span>}
@@ -712,15 +585,25 @@ export default function MyAttendancePage() {
           </div>
         )}
 
-        {/* Not-registered notice — shown while loading is done but no device is enrolled */}
-        {!biometricsLoading && biometrics.length === 0 && !todayRecord && !pendingCheckOut && (
-          <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-            {tm("notRegisteredNotice")}
+        {/* Not on the registered phone: the panel below says why and what to do */}
+        {!phoneLoading && !thisPhone && !notStaff && !todayRecord?.checkOutTime && (
+          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+            {appSupported ? tm("app.notThisPhoneShort") : tm("app.useAppShort")}
           </p>
         )}
 
-        {/* Check-Out row — shown when device registered, checked in but not yet checked out */}
-        {!biometricsLoading && biometrics.length > 0 && todayRecord && !["ON_LEAVE", "HOLIDAY"].includes(todayRecord.status) && !todayRecord.checkOutTime && (
+        {locationOff && (
+          <button
+            type="button"
+            onClick={() => { void appAttendance.openLocationSettings().catch(() => {}); }}
+            className="self-start text-xs font-semibold text-brand underline underline-offset-2"
+          >
+            {tm("app.openLocationSettings")}
+          </button>
+        )}
+
+        {/* Check-Out row — only on the registered phone, checked in, not yet out */}
+        {!phoneLoading && thisPhone && todayRecord && !["ON_LEAVE", "HOLIDAY"].includes(todayRecord.status) && !todayRecord.checkOutTime && (
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <div className="flex items-center gap-2">
               <label className="text-xs font-medium text-gray-600">{tm("reasonLabel")}</label>
@@ -737,7 +620,7 @@ export default function MyAttendancePage() {
             </div>
             <button
               onClick={initiateCheckOut}
-              disabled={isOwnDevice === false || checkOutState === "locating" || checkOutState === "authenticating" || checkOutState === "submitting"}
+              disabled={busy(checkOutState)}
               className="shrink-0 flex items-center gap-2 bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow transition-colors"
             >
               {(checkOutState === "locating" || checkOutState === "authenticating" || checkOutState === "submitting") ? <span className="animate-spin">⏳</span> : <span>📍</span>}
@@ -761,153 +644,18 @@ export default function MyAttendancePage() {
         {t.rich("myAttendance.howCheckIn", { strong: (c) => <strong>{c}</strong>, em: (c) => <em>{c}</em> })}
       </div>
 
-      {/* ── Kiosk Device Registration ── */}
-      <div className={`rounded-xl overflow-hidden border-2 ${
-        biometrics.length > 0 ? "border-green-200" : permitStatus.allowed ? "border-indigo-300" : "border-amber-200"
-      }`}>
-        <button
-          onClick={() => setShowRegPanel((v) => !v)}
-          className={`w-full flex items-center justify-between px-5 py-3.5 transition-colors text-left ${
-            biometrics.length > 0 ? "bg-green-50 hover:bg-green-100"
-            : permitStatus.allowed ? "bg-indigo-50 hover:bg-indigo-100"
-            : "bg-amber-50 hover:bg-amber-100"
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-base shrink-0 ${
-              biometrics.length > 0 ? "bg-green-100 text-green-600"
-              : permitStatus.allowed ? "bg-indigo-100 text-indigo-600"
-              : "bg-amber-100 text-amber-600"
-            }`}>
-              {biometrics.length > 0 ? "✓" : "🔑"}
-            </div>
-            <div>
-              <p className={`text-sm font-semibold ${
-                biometrics.length > 0 ? "text-green-900" : permitStatus.allowed ? "text-indigo-900" : "text-amber-900"
-              }`}>
-                {biometrics.length > 0 ? tm("kioskDevice", { name: biometrics[0].deviceName || t("devices.registered") }) : tm("registerForKiosk")}
-              </p>
-              <p className={`text-xs mt-0.5 ${
-                biometrics.length > 0 ? "text-green-700"
-                : permitStatus.allowed ? "text-indigo-600"
-                : "text-amber-700"
-              }`}>
-                {biometrics.length > 0
-                  ? tm("registeredActive", { date: new Date(biometrics[0].registeredAt).toLocaleDateString(INTL_LOCALE[locale]) })
-                  : permitStatus.allowed
-                  ? tm("regPermittedTap")
-                  : tm("notSetUp")}
-              </p>
-            </div>
-          </div>
-          <span className={`text-sm shrink-0 ml-2 ${
-            biometrics.length > 0 ? "text-green-400" : permitStatus.allowed ? "text-indigo-400" : "text-amber-400"
-          }`}>{showRegPanel ? "▲" : "▼"}</span>
-        </button>
-
-        {showRegPanel && (
-          <div className="p-5 space-y-4 bg-white">
-            <div className="bg-indigo-50 border border-indigo-100 rounded-lg p-3 text-xs text-indigo-800 space-y-1">
-              <p>{t.rich("myAttendance.howItWorks", { strong: (c) => <strong>{c}</strong> })}</p>
-              <p>{t.rich("myAttendance.oneDevice", { strong: (c) => <strong>{c}</strong> })}</p>
-            </div>
-
-            {/* Registered device — shown on ALL devices including ones not registered */}
-            {biometrics.length > 0 && (
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">{tm("yourDevice")}</p>
-                {biometrics.map((b) => (
-                  <div key={b.id} className="flex items-center justify-between border border-green-200 bg-green-50 rounded-xl px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-green-100 flex items-center justify-center text-green-600 text-lg shrink-0">✓</div>
-                      <div>
-                        <p className="text-sm font-semibold text-gray-800">{b.deviceName || t("devices.unnamedDevice")}</p>
-                        <p className="text-xs text-gray-500 mt-0.5">{tm("registeredKioskActive", { date: new Date(b.registeredAt).toLocaleDateString(INTL_LOCALE[locale]) })}</p>
-                      </div>
-                    </div>
-                    <button onClick={() => handleDeleteBiometric(b.id)} className="text-red-500 hover:text-red-700 text-xs shrink-0 ml-3 border border-red-200 rounded px-2 py-1">{tc("action.remove")}</button>
-                  </div>
-                ))}
-                {!permitStatus.allowed && (
-                  <p className="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
-                    {tm("differentDevice")}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {/* No staff profile */}
-            {permitStatus.hasStaffProfile === false && (
-              <div className="bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-xs text-gray-700">
-                <p className="font-semibold">{tm("notAvailable")}</p>
-                <p className="mt-1">{tm("staffOnly")}</p>
-              </div>
-            )}
-
-            {/* No device registered and no permit — prompt to ask HR */}
-            {biometrics.length === 0 && permitStatus.hasStaffProfile !== false && !permitStatus.allowed && (
-              <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 text-xs text-amber-800">
-                <p className="font-semibold">{tm("notPermitted")}</p>
-                <p className="mt-1">{t.rich("myAttendance.askHr", { strong: (c) => <strong>{c}</strong> })}</p>
-              </div>
-            )}
-
-            {/* Registration form — permit granted by HR */}
-            {permitStatus.allowed && (
-              <div className="space-y-3 border-t border-gray-100 pt-4">
-                <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
-                  {biometrics.length > 0 ? tm("replaceDevice") : tm("registerThis")}
-                </p>
-
-                {/* PWA-only restriction banner */}
-                {inPwa === false && (
-                  <div className="bg-amber-50 border border-amber-300 rounded-lg px-4 py-3 text-xs text-amber-900 space-y-2">
-                    <p className="font-semibold">{tm("installTitle")}</p>
-                    <p>
-                      {t.rich("myAttendance.installBody", { strong: (c) => <strong>{c}</strong> })}
-                    </p>
-                    <div className="space-y-1 pt-1">
-                      <p className="font-semibold text-amber-800">{tm("howInstall")}</p>
-                      <p>{t.rich("myAttendance.installAndroid", { strong: (c) => <strong>{c}</strong>, em: (c) => <em>{c}</em> })}</p>
-                      <p>{t.rich("myAttendance.installIos", { strong: (c) => <strong>{c}</strong>, em: (c) => <em>{c}</em> })}</p>
-                    </div>
-                    <p className="text-amber-700">{tm("onceInstalled")}</p>
-                  </div>
-                )}
-                {biometrics.length > 0 && (
-                  <div className="bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 text-xs text-amber-800">
-                    {t.rich("myAttendance.willReplace", { strong: (c) => <strong>{c}</strong>, device: biometrics[0]?.deviceName || tm("currentDevice") })}
-                  </div>
-                )}
-                <p className="text-xs text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
-                  {permitStatus.expiresAt
-                    ? tm("hrPermittedExpires", { date: new Date(permitStatus.expiresAt).toLocaleString(INTL_LOCALE[locale]) })
-                    : tm("hrPermitted")}
-                </p>
-                <input
-                  type="text"
-                  placeholder={tm("deviceNamePlaceholder")}
-                  value={deviceName}
-                  onChange={(e) => setDeviceName(e.target.value)}
-                  className="w-full border rounded-lg px-3 py-2 text-sm"
-                />
-                <button
-                  onClick={handleRegisterDevice}
-                  disabled={regState === "registering" || inPwa === false}
-                  className="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition-colors"
-                >
-                  {regState === "registering" ? tm("followBrowser") : biometrics.length > 0 ? tm("replaceRegister") : tm("registerThis")}
-                </button>
-                {regMsg && (
-                  <p className={`text-xs ${regState === "done" ? "text-green-600" : regState === "error" ? "text-red-600" : "text-blue-600"}`}>
-                    {regMsg}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+      {/* ── Attendance phone ── */}
+      {!phoneLoading && <PhonePanel
+        notStaff={notStaff}
+        appSupported={!!appSupported}
+        inOldApp={inOldApp}
+        appInfo={appInfo}
+        phone={phone}
+        thisPhone={thisPhone}
+        regState={regState}
+        regMsg={regMsg}
+        onRegister={handleRegisterPhone}
+      />}
 
       {/* Month/Year selector */}
       <div className="flex gap-3 items-center">

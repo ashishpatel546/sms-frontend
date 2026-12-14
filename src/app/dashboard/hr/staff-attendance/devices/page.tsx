@@ -71,11 +71,11 @@ export default function DeviceRegistrationsPage() {
     } finally { setGrantingId(null); }
   };
 
-  const handleDeleteDevice = async (biometricId: number, name: string) => {
+  const handleDeleteDevice = async (appDeviceId: number, name: string) => {
     if (!confirm(t("removeConfirm", { name }))) return;
-    setDeletingId(biometricId);
+    setDeletingId(appDeviceId);
     try {
-      await hrApi.attendance.webauthn.deleteCredential(biometricId);
+      await hrApi.attendance.app.revoke(appDeviceId);
       toast.success(t("removed", { name }));
       load();
     } catch (e: any) {
@@ -226,6 +226,9 @@ export default function DeviceRegistrationsPage() {
                         {row.isRegistered
                           ? <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full bg-green-100 text-green-700 whitespace-nowrap">{t("registeredBadge")}</span>
                           : <span className="inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 whitespace-nowrap">{t("notRegisteredBadge")}</span>}
+                        {row.permitExpiresAt && (
+                          <p className="text-[11px] text-indigo-600 mt-1 whitespace-nowrap">{t("permitOpen")}</p>
+                        )}
                       </td>
                       {rbac.canManageHR && (
                         <td className="px-4 py-3 text-right">
@@ -237,13 +240,13 @@ export default function DeviceRegistrationsPage() {
                             >
                               {grantingId === row.staffId ? t("granting") : t("grantPermit")}
                             </button>
-                            {row.isRegistered && row.biometricId != null && (
+                            {row.isRegistered && row.appDeviceId != null && (
                               <button
-                                onClick={() => handleDeleteDevice(row.biometricId!, row.name)}
-                                disabled={deletingId === row.biometricId}
+                                onClick={() => handleDeleteDevice(row.appDeviceId!, row.name)}
+                                disabled={deletingId === row.appDeviceId}
                                 className="text-xs border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-50 px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap"
                               >
-                                {deletingId === row.biometricId ? t("removing") : t("removeDevice")}
+                                {deletingId === row.appDeviceId ? t("removing") : t("removeDevice")}
                               </button>
                             )}
                           </div>
@@ -273,6 +276,9 @@ export default function DeviceRegistrationsPage() {
                     ? <span className="shrink-0 text-xs font-medium px-2 py-0.5 rounded-full bg-green-100 text-green-700 whitespace-nowrap">{t("registeredBadge")}</span>
                     : <span className="shrink-0 text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 whitespace-nowrap">{t("notRegisteredBadge")}</span>}
                 </div>
+                {row.permitExpiresAt && (
+                  <p className="text-xs text-indigo-600 mt-1">{t("permitOpen")}</p>
+                )}
 
                 {/* Device info */}
                 {row.isRegistered && (
@@ -297,13 +303,13 @@ export default function DeviceRegistrationsPage() {
                     >
                       {grantingId === row.staffId ? t("granting") : t("grantPermit")}
                     </button>
-                    {row.isRegistered && row.biometricId != null && (
+                    {row.isRegistered && row.appDeviceId != null && (
                       <button
-                        onClick={() => handleDeleteDevice(row.biometricId!, row.name)}
-                        disabled={deletingId === row.biometricId}
+                        onClick={() => handleDeleteDevice(row.appDeviceId!, row.name)}
+                        disabled={deletingId === row.appDeviceId}
                         className="text-xs border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-50 px-3 py-1.5 rounded-lg transition-colors"
                       >
-                        {deletingId === row.biometricId ? t("removing") : t("removeDevice")}
+                        {deletingId === row.appDeviceId ? t("removing") : t("removeDevice")}
                       </button>
                     )}
                   </div>
