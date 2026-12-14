@@ -169,5 +169,24 @@
     "step4": "Log in and open your trip",
     "step4Hint": "The bus location is shared by itself during the trip, even with the phone locked. When asked, allow location all the time and let the app run in the background.",
     "who": "Parents and staff do not need this app. They keep using the school portal."
+  },
+  "schoolApp": {
+    "title": "School app",
+    "subtitle": "The school portal as an Android app, for parents and staff",
+    "subtitleSchool": "{school} as an Android app, for parents and staff",
+    "unavailable": "The app is not available here yet. Keep using the school portal in your browser.",
+    "iphone": "The app is for Android phones. On an iPhone, keep using the school portal in Safari: tap Share, then Add to Home Screen.",
+    "desktop": "Open this page on your Android phone: scan this code with the phone's camera, or send yourself the link.",
+    "desktopDirect": "Or download the app file here and send it to the phone.",
+    "step1": "Download the app",
+    "step1Hint": "If the phone says the file might be harmful, tap Download anyway. The file comes from your school portal.",
+    "download": "Download · {version} · {size} MB",
+    "step2": "Install it",
+    "step2Hint": "Open the downloaded file. If asked, allow your browser to install apps, then tap Install.",
+    "step3": "Enter the school ID",
+    "step3Hint": "Open the app and type this ID:",
+    "step4": "Log in",
+    "step4Hint": "Use the same login as the school portal. Allow notifications to hear about fee approvals and school notices.",
+    "why": "In the app, UPI fee payments open your UPI app directly and the payment reference is filled in for you."
   }
 }

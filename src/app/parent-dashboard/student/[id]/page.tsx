@@ -11,6 +11,9 @@ import { API_BASE_URL } from "@/lib/api";
 import { getToken, authFetch } from "@/lib/auth";
 import toast, { Toaster } from "react-hot-toast";
 import ReceiptModal from "@/components/ReceiptModal";
+import DirectUpiPayModal from "@/components/fees/DirectUpiPayModal";
+import DirectUpiClaimsList from "@/components/fees/DirectUpiClaimsList";
+import { directUpi, type GatewayConfig, type ParentClaim } from "@/lib/direct-upi";
 import { getEnv } from "@/lib/env";
 import ExamScheduleParentView from "./ExamScheduleParentView";
 import PickupQRGenerator from "@/components/PickupQRGenerator";
@@ -109,6 +112,7 @@ export default function StudentDashboardPage() {
     const studentId = params.id;
     const t = useTranslations("parent.student");
     const tc = useTranslations("common");
+    const tu = useTranslations("directUpi.parent");
     const ta = useTranslations("attendance");
     const tp = useTranslations("product");
     const locale = useLocale();
@@ -215,6 +219,11 @@ export default function StudentDashboardPage() {
     const [payProcessing, setPayProcessing] = useState(false);
     // School feature flag: when false, the online payment gateway (Razorpay) is hidden
     const [onlinePaymentEnabled, setOnlinePaymentEnabled] = useState(false);
+    // Direct UPI: which gateway the school uses, the parent's recent UPI
+    // payments for this child, and the pay dialog (new or resumed).
+    const [gateway, setGateway] = useState<GatewayConfig | null>(null);
+    const [upiClaims, setUpiClaims] = useState<ParentClaim[]>([]);
+    const [upiPay, setUpiPay] = useState<{ feeMonths: string[]; resume?: ParentClaim } | null>(null);
     const [visitorMgmtEnabled, setVisitorMgmtEnabled] = useState(false);
     const [showReceipt, setShowReceipt] = useState<any>(null);
     const [showReceiptsListModal, setShowReceiptsListModal] = useState<{ feeMonth: string, payments: any[], adjustments: any[], balanceRemaining: number, totalDue?: number, studentName?: string, studentClass?: string, studentSection?: string } | null>(null);
@@ -251,6 +260,9 @@ export default function StudentDashboardPage() {
             if (featuresRes.ok) {
                 const features = await featuresRes.json();
                 setOnlinePaymentEnabled(features?.['online_fee_payment'] === true);
+                if (features?.['online_fee_payment'] === true) {
+                    directUpi.config().then(setGateway).catch(() => setGateway(null));
+                }
                 setVisitorMgmtEnabled(features?.['visitor_management'] === true);
                 if (features?.['event_passes'] === true) {
                     fetchMyEventPasses().then(setEventPasses).catch(() => setEventPasses([]));
@@ -288,6 +300,27 @@ export default function StudentDashboardPage() {
         } catch (err) { console.error(err); }
         finally { setSectionLoading(false); }
     }, [studentId, academicYearString]);
+
+    const isDirectUpi = gateway?.gateway === "DIRECT_UPI";
+
+    const fetchUpiClaims = useCallback(async () => {
+        try {
+            setUpiClaims(await directUpi.forStudent(Number(studentId)));
+        } catch (err) { console.error(err); }
+    }, [studentId]);
+
+    // Both the fees section and the quick fees sheet lock months that are
+    // already in a UPI payment, so either one opening loads the payments.
+    useEffect(() => {
+        if (isDirectUpi && (activeSection === "fees" || showFeesSheet)) fetchUpiClaims();
+    }, [activeSection, showFeesSheet, isDirectUpi, fetchUpiClaims]);
+
+    // After a UPI payment is created, submitted or cancelled: dues and the
+    // payment list both change.
+    const refreshAfterUpi = useCallback(() => {
+        fetchFees();
+        fetchUpiClaims();
+    }, [fetchFees, fetchUpiClaims]);
 
     const fetchAttendance = useCallback(async () => {
         setSectionLoading(true);
@@ -470,6 +503,18 @@ export default function StudentDashboardPage() {
         if (!onlinePaymentEnabled) return;
         const keys = keysOverride ?? selectedMonths2Pay;
         const items = itemsOverride ?? allDueItems;
+        if (isDirectUpi) {
+            // Pay the school's own UPI ID; the backend fixes the amount.
+            setShowConfirmModal(false);
+            if (!gateway?.directUpiReady) {
+                toast.error(t("fees.payInitFailed"));
+                return;
+            }
+            setShowFeesSheet(false);
+            setSelectedMonths2Pay([]);
+            setUpiPay({ feeMonths: keys });
+            return;
+        }
         setPayProcessing(true);
         try {
             const amount = keys.reduce((sum, key) => {
@@ -633,6 +678,18 @@ export default function StudentDashboardPage() {
     // All selectable due items (monthly + one-time)
     const allDueItems = [...(dueOneTimeFee ? [dueOneTimeFee] : []), ...dueMonths];
 
+    // Months already in a UPI payment: waiting for the school to verify
+    // (from the fees API) or still waiting for the parent's UTR. They can't
+    // be paid again until that payment is decided or cancelled.
+    const awaitingUtrKeys = new Set(
+        upiClaims
+            .filter((c) => c.status === "AWAITING_UTR" && c.academicYear === academicYearString)
+            .flatMap((c) => c.feeMonths),
+    );
+    const upiLockLabel = (m: { key: string; pendingUpiClaim?: unknown }): string | null =>
+        m.pendingUpiClaim ? tu("pendingBadge") : awaitingUtrKeys.has(m.key) ? tu("status.AWAITING_UTR") : null;
+    const payableDueItems = allDueItems.filter((m) => !upiLockLabel(m));
+
     const selectedAmountTotal = selectedMonths2Pay.reduce((sum, key) => {
         const m = allDueItems.find((x: any) => x.key === key);
         return sum + (m ? m.amount : 0);
@@ -792,6 +849,12 @@ export default function StudentDashboardPage() {
                         </div>
                     </div>
 
+                    {isDirectUpi && (
+                        <DirectUpiClaimsList
+                            claims={upiClaims}
+                            onResume={(c) => setUpiPay({ feeMonths: c.feeMonths, resume: c })}
+                        />
+                    )}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         {/* ── Due Months (Selectable checkboxes to pay) ── */}
                         <div className="bg-white/80 backdrop-blur-sm border border-slate-200 rounded-2xl shadow-soft p-5 flex flex-col h-full">
@@ -800,8 +863,8 @@ export default function StudentDashboardPage() {
                                     <span className="w-2 h-2 rounded-full bg-red-400 inline-block"></span>
                                     {t("fees.pendingDues", { count: allDueItems.length })}
                                 </h2>
-                                {onlinePaymentEnabled && allDueItems.length > 0 && (
-                                    <button onClick={() => setSelectedMonths2Pay(allDueItems.map((m: any) => m.key))} className="text-xs text-brand hover:text-brand-light font-medium">
+                                {onlinePaymentEnabled && payableDueItems.length > 0 && (
+                                    <button onClick={() => setSelectedMonths2Pay(payableDueItems.map((m) => m.key))} className="text-xs text-brand hover:text-brand-light font-medium">
                                         {tc("action.selectAll")}
                                     </button>
                                 )}
@@ -832,7 +895,7 @@ export default function StudentDashboardPage() {
                                             <div key={m.key} className={`flex flex-col p-3 rounded-xl transition-all border ${selectedMonths2Pay.includes(m.key) ? "bg-indigo-600/20 border-indigo-500/50" : m.status === 'PARTIAL' ? "bg-yellow-500/5 border-yellow-500/30" : "bg-amber-500/5 border-amber-500/30"} ${onlinePaymentEnabled ? "cursor-pointer hover:border-amber-500/50" : ""}`}>
                                                 <label className={`flex justify-between items-center w-full ${onlinePaymentEnabled ? "cursor-pointer" : ""}`}>
                                                     <div className="flex items-center gap-3">
-                                                        {onlinePaymentEnabled && (
+                                                        {onlinePaymentEnabled && !upiLockLabel(m) && (
                                                             <input type="checkbox"
                                                                 checked={selectedMonths2Pay.includes(m.key)}
                                                                 onChange={() => toggleMonthPay(m.key)}
@@ -850,7 +913,9 @@ export default function StudentDashboardPage() {
                                                                 <div className="text-yellow-400 text-[10px]">{t("fees.paidOf", { paid: Number(m.totalPaid).toLocaleString(), total: Number(m.totalDue).toLocaleString() })}</div>
                                                             )}
                                                         </div>
-                                                        {m.status === 'PARTIAL' ? (
+                                                        {upiLockLabel(m) ? (
+                                                            <span className="text-[10px] px-2 py-0.5 bg-accent-info-tint text-accent-info-deep rounded-full font-bold uppercase tracking-wider">{upiLockLabel(m)}</span>
+                                                        ) : m.status === 'PARTIAL' ? (
                                                             <span className="text-yellow-400 text-[10px] px-2 py-0.5 bg-yellow-500/10 rounded-full font-bold uppercase tracking-wider">{t("fees.partial")}</span>
                                                         ) : (
                                                             <span className="text-red-400 text-[10px] px-2 py-0.5 bg-red-500/10 rounded-full font-bold uppercase tracking-wider">{t("fees.due")}</span>
@@ -923,7 +988,7 @@ export default function StudentDashboardPage() {
                                         <div key={m.key} className={`flex flex-col p-3 rounded-xl transition-all border ${selectedMonths2Pay.includes(m.key) ? "bg-indigo-600/20 border-indigo-500/50" : m.status === 'PARTIAL' ? "bg-yellow-500/5 border-yellow-500/30" : "bg-slate-100/60 border-slate-200/50"} ${onlinePaymentEnabled ? "cursor-pointer hover:border-slate-300" : ""}`}>
                                             <label className={`flex justify-between items-center w-full ${onlinePaymentEnabled ? "cursor-pointer" : ""}`}>
                                                 <div className="flex items-center gap-3">
-                                                    {onlinePaymentEnabled && (
+                                                    {onlinePaymentEnabled && !upiLockLabel(m) && (
                                                         <input type="checkbox"
                                                             checked={selectedMonths2Pay.includes(m.key)}
                                                             onChange={() => toggleMonthPay(m.key)}
@@ -938,7 +1003,9 @@ export default function StudentDashboardPage() {
                                                             <div className="text-yellow-400 text-[10px]">{t("fees.paidOf", { paid: Number(m.totalPaid).toLocaleString(), total: Number(m.totalDue).toLocaleString() })}</div>
                                                         )}
                                                     </div>
-                                                    {m.status === 'UPCOMING' ? (
+                                                    {upiLockLabel(m) ? (
+                                                        <span className="text-[10px] px-2 py-0.5 bg-accent-info-tint text-accent-info-deep rounded-full font-bold uppercase tracking-wider">{upiLockLabel(m)}</span>
+                                                    ) : m.status === 'UPCOMING' ? (
                                                         <span className="text-sky-400 text-[10px] px-2 py-0.5 bg-sky-500/10 rounded-full font-bold uppercase tracking-wider">{t("fees.upcoming")}</span>
                                                     ) : m.status === 'PARTIAL' ? (
                                                         <span className="text-yellow-400 text-[10px] px-2 py-0.5 bg-yellow-500/10 rounded-full font-bold uppercase tracking-wider">{t("fees.partial")}</span>
@@ -1931,6 +1998,18 @@ export default function StudentDashboardPage() {
                 </div>
             )}
 
+            {/* ── Direct UPI payment (school's own UPI ID + UTR) ── */}
+            {upiPay && academicYearString && (
+                <DirectUpiPayModal
+                    studentId={Number(studentId)}
+                    academicYear={upiPay.resume?.academicYear ?? academicYearString}
+                    feeMonths={upiPay.feeMonths}
+                    resume={upiPay.resume ?? null}
+                    onClose={() => setUpiPay(null)}
+                    onChanged={refreshAfterUpi}
+                />
+            )}
+
             {/* ── Payment Confirmation Modal ── */}
             {showConfirmModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-walnut-950/60 backdrop-blur-sm">
@@ -2268,6 +2347,7 @@ export default function StudentDashboardPage() {
                 academicYearString={academicYearString}
                 studentInfo={info}
                 paymentEnabled={onlinePaymentEnabled}
+                lockedKeys={awaitingUtrKeys}
                 onInitiatePayment={(keys, items) => processPayment(keys, items)}
                 onViewReceipt={(data) => setShowReceipt(data)}
                 onViewReceiptsList={(data) => setShowReceiptsListModal({

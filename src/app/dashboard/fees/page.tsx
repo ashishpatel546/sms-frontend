@@ -14,6 +14,7 @@ import { sortByName } from "@/lib/utils";
 import NumberInput from "@/components/ui/NumberInput";
 import { useLocale, useTranslations } from "next-intl";
 import { INTL_LOCALE, type Locale } from "@/i18n/config";
+import { cleanUtr, directUpi } from "@/lib/direct-upi";
 
 // Mirrors the backend `PaymentMethod` enum (fee_payment / fee_adjustment).
 // Ordered by how often the counter actually uses them.
@@ -23,6 +24,7 @@ type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export default function FeesDashboardPage() {
     const t = useTranslations("fees");
     const tc = useTranslations("common");
+    const tu = useTranslations("directUpi.counter");
     const intl = INTL_LOCALE[useLocale() as Locale];
     const router = useRouter();
     const rbac = useRbac();
@@ -229,6 +231,15 @@ export default function FeesDashboardPage() {
     const [payAmount, setPayAmount] = useState("");
     const [payMethod, setPayMethod] = useState("CASH");
     const [payRemarks, setPayRemarks] = useState("");
+    // UTR of a counter UPI payment. Required when the school takes UPI fees
+    // through Direct UPI, so one bank credit can't become two payments.
+    const [payUtr, setPayUtr] = useState("");
+    const [utrRequired, setUtrRequired] = useState(false);
+    useEffect(() => {
+        directUpi.config()
+            .then((c) => setUtrRequired(c.gateway === "DIRECT_UPI"))
+            .catch(() => setUtrRequired(false));
+    }, []);
     const [receiptData, setReceiptData] = useState<any>(null); // For receipt modal
 
     // Payment History modal (for PARTIAL months)
@@ -786,6 +797,11 @@ export default function FeesDashboardPage() {
         e.preventDefault();
         if (readOnly) return;
         if (selectedMonths.length === 0) return;
+        const utr = payMethod === "UPI" && payUtr.trim() ? cleanUtr(payUtr) : null;
+        if (payMethod === "UPI" && (payUtr.trim() ? !utr : utrRequired)) {
+            toast.error(tu("utrInvalid"));
+            return;
+        }
 
         try {
             setLoadingCollection(true);
@@ -846,6 +862,7 @@ export default function FeesDashboardPage() {
                     feeMonths: selectedMonths,
                     amountPaid: parseFloat(payAmount),
                     paymentMethod: payMethod,
+                    ...(utr ? { utr } : {}),
                     remarks: payRemarks,
                     academicYear: collectionYear,
                     discountAmount: totalDiscountAmount || 0,
@@ -872,6 +889,7 @@ export default function FeesDashboardPage() {
                 setSelectedMonths([]);
                 setPayAmount("");
                 setPayRemarks("");
+                setPayUtr("");
 
             } else {
                 const errData = await res.json();
@@ -2782,6 +2800,16 @@ export default function FeesDashboardPage() {
                                                 ))}
                                             </div>
                                         </div>
+                                        {payMethod === "UPI" && (
+                                            <div className="mb-5">
+                                                <label htmlFor="counter-utr" className="block mb-2 text-sm font-medium text-gray-900">{tu("utrLabel")}</label>
+                                                <input id="counter-utr" type="text" inputMode="numeric" autoComplete="off" maxLength={20}
+                                                    value={payUtr} onChange={(e) => setPayUtr(e.target.value)} required={utrRequired}
+                                                    className="bg-gray-50 border border-gray-300 text-sm rounded-lg block w-full p-2.5 font-mono tabular-nums transition-colors focus:ring-brand/40 focus:border-brand"
+                                                    placeholder={tu("utrPlaceholder")} />
+                                                <p className="mt-1 text-xs text-gray-500">{utrRequired ? tu("utrHelp") : tu("utrOptionalHelp")}</p>
+                                            </div>
+                                        )}
                                         <div className="mb-6">
                                             <label className="block mb-2 text-sm font-medium text-gray-900">{t("collection.remarksRef")}</label>
                                             <input type="text" value={payRemarks} onChange={(e) => setPayRemarks(e.target.value)} className="bg-gray-50 border border-gray-300 text-sm rounded-lg block w-full p-2.5 transition-colors focus:ring-brand/40 focus:border-brand" placeholder={t("collection.optionalTxnId")} />

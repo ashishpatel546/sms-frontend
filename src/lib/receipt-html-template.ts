@@ -230,7 +230,7 @@ export function generateReceiptHTML(
 
     const gatewayHTML = data.gatewayPaymentId ? `
         <div class="gateway-box">
-          <p class="gateway-label">Gateway Transaction ID</p>
+          <p class="gateway-label">${data.paymentMethod === 'UPI' ? 'UPI reference (UTR)' : 'Gateway Transaction ID'}</p>
           <p class="gateway-id">${esc(data.gatewayPaymentId)}</p>
           ${data.gatewayOrderId ? `<p class="gateway-order">Order: ${esc(data.gatewayOrderId)}</p>` : ''}
         </div>` : '';

@@ -154,6 +154,7 @@
     "collectedBy": "जमा करने वाले:",
     "processedVia": "इसके माध्यम से:",
     "gatewayTxnId": "गेटवे ट्रांज़ैक्शन ID",
+    "upiUtr": "UPI संदर्भ (UTR)",
     "order": "ऑर्डर: {id}",
     "remarks": "टिप्पणी: {remarks}",
     "signature": "अधिकृत हस्ताक्षर",
