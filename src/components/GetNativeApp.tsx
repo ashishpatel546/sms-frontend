@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ExternalLink, Smartphone } from 'lucide-react';
+import { ExternalLink, School, Smartphone } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { buttonVariants } from '@/components/ui/button';
 import { getSchoolSlug } from '@/lib/env';
-import { nativeApp, nativeAppDownloadUrl } from '@/lib/native-app';
+import { nativeApp, nativeAppDownloadUrl, useInNativeApp } from '@/lib/native-app';
+import { useSchoolInfo } from '@/lib/useSchoolInfo';
 import { cn } from '@/lib/utils';
 
 /**
@@ -62,6 +63,37 @@ export function GetNativeAppCard() {
         {t('get.action')}
         <ExternalLink aria-hidden />
       </a>
+    </div>
+  );
+}
+
+/**
+ * Inside the app, on the sign-in page: which school this is, and a way to
+ * pick another (the app then shows its own school ID and sign-in page).
+ * Renders nothing in a browser, where the address already names the school.
+ */
+export function NativeAppSchoolBar({ className }: { className?: string }) {
+  const t = useTranslations('publicPages.schoolApp.card');
+  const inApp = useInNativeApp();
+  const info = useSchoolInfo();
+  if (!inApp) return null;
+  const name = info?.name || getSchoolSlug();
+  return (
+    <div className={cn('flex items-center gap-3 rounded-lg border border-line bg-surface-secondary px-3 py-2', className)}>
+      {info?.logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={info.logoUrl} alt="" className="size-8 shrink-0 rounded-md bg-white object-contain" />
+      ) : (
+        <School className="size-5 shrink-0 text-ink-muted" aria-hidden />
+      )}
+      <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink">{name}</span>
+      <button
+        type="button"
+        onClick={() => nativeApp()?.changeSchool()}
+        className="shrink-0 cursor-pointer text-[13px] font-semibold text-brand hover:underline"
+      >
+        {t('changeSchool')}
+      </button>
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { getSchoolSlug } from "@/lib/env";
 import { setTokens, getDashboardRoute, getUser, markMustChangePasswordFlow } from "@/lib/auth";
 import { formatMobileInput, isValidMobile } from "@/lib/mobile";
 import SplashScreen from "@/components/SplashScreen";
-import { GetNativeAppLink } from "@/components/GetNativeApp";
+import { GetNativeAppLink, NativeAppSchoolBar } from "@/components/GetNativeApp";
 import { BorderBeam } from "@/components/ui/BorderBeam";
 import { LanguagePicker } from "@/components/ui/LanguagePicker";
 import {
@@ -246,6 +246,9 @@ export default function LoginPage() {
                   </div>
                   <LanguagePicker className="shrink-0" />
                 </div>
+
+                {/* In the app: which school, and a way to switch */}
+                <NativeAppSchoolBar className="mx-6 mt-4 sm:mx-7" />
 
                 {/* Which door */}
                 <div
