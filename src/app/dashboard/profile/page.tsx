@@ -8,6 +8,7 @@ import { INTL_LOCALE, type Locale } from "@/i18n/config";
 import { useRoleLabel } from "@/i18n/useRoleLabel";
 import { useSchoolFeatures } from "@/lib/useSchoolFeatures";
 import MyIdCardPanel from "@/components/id-cards/MyIdCardPanel";
+import { NativeAppCard } from "@/components/NativeAppCard";
 
 type Session = {
     id: string;
@@ -161,6 +162,8 @@ export default function ProfilePage() {
     return (
         <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
             <h1 className="font-display text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em] text-ink">{t("title")}</h1>
+
+            <NativeAppCard />
 
             {/* Tabs. On a phone the three full labels are wider than the screen,
                 so each tab is allowed to shrink (min-w-0) and drops to a short

@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { INTL_LOCALE } from "@/i18n/config";
 import { getUser, getRefreshToken, setTokens, removeToken, authFetch, logout } from "@/lib/auth";
 import { API_BASE_URL } from "@/lib/api";
+import { NativeAppCard } from "@/components/NativeAppCard";
 
 type Session = {
     id: string;
@@ -215,6 +216,8 @@ export default function ParentProfilePage() {
                     {tc("action.signOut")}
                 </button>
             </div>
+
+            <NativeAppCard />
 
             {/* Tabs */}
             <div className="bg-white/80 backdrop-blur-sm border border-slate-200 rounded-2xl p-1.5 flex gap-1.5 mb-6">

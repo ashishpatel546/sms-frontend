@@ -9,11 +9,16 @@ import useSWR from 'swr';
  * answer with window events:
  *   - `colegios-app`: the app's status (below).
  *   - `colegios-app-upi`: what the parent's UPI app reported for a claim.
+ *   - `colegios-app-update`: the answer to "Check for updates".
  * The crew app (transport/live/crewApp.ts) is a different app with its own
  * bridge.
  */
 export interface NativeAppStatus {
+  /** Version name, e.g. 1.0.1-test. */
   app: string;
+  versionCode?: number;
+  /** The build looks for updates (absent in builds before 1.0.1). */
+  updates?: boolean;
   /** This install's Firebase token, null when unavailable. */
   pushToken: string | null;
   /** The phone lets the app show notifications. */
@@ -45,10 +50,19 @@ interface NativeBridge {
   payUpi(link: string, ref: string): void;
   /** Asks for a kept result of an earlier payment of this claim. */
   upiResult(ref: string): void;
+  /** Looks for a newer build and offers it (absent in builds before 1.0.1). */
+  checkUpdate?(): void;
+}
+
+export interface NativeAppUpdate {
+  state: 'checking' | 'none' | 'available' | 'failed';
+  /** The published version, when the app could read it. */
+  version: string | null;
 }
 
 const STATUS_EVENT = 'colegios-app';
 const UPI_EVENT = 'colegios-app-upi';
+const UPDATE_EVENT = 'colegios-app-update';
 
 export function nativeApp(): NativeBridge | null {
   if (typeof window === 'undefined') return null;
@@ -100,18 +114,40 @@ export function useNativeUpiResult(ref: string | null | undefined): NativeUpiRes
 }
 
 /**
- * The app is not in a store: each portal serves its build from
- * public/downloads/ (written by sms-school-app `scripts/release.sh`). The
- * stage portal offers the test build, production the real one; the app
- * reads the same file to offer updates.
+ * "Check for updates": `check` asks the app, which answers here and, when
+ * there is a newer build, offers it in its own dialog (download, then
+ * Android's installer). `update` is the last answer, null before one.
  */
+export function useNativeAppUpdate(): { update: NativeAppUpdate | null; check: (() => void) | null } {
+  const [update, setUpdate] = useState<NativeAppUpdate | null>(null);
+  const [canCheck, setCanCheck] = useState(false);
+  useEffect(() => {
+    const app = nativeApp();
+    if (!app?.checkUpdate) return;
+    queueMicrotask(() => setCanCheck(true));
+    const on = (e: Event) => setUpdate((e as CustomEvent<NativeAppUpdate>).detail);
+    window.addEventListener(UPDATE_EVENT, on);
+    return () => window.removeEventListener(UPDATE_EVENT, on);
+  }, []);
+  return { update, check: canCheck ? () => nativeApp()?.checkUpdate?.() : null };
+}
+
+/**
+ * The app is not in a store: sms-school-app `scripts/release.sh` publishes
+ * each build to the S3 bucket colegios-app-downloads, with a version file
+ * per channel that the app also reads to update itself. The stage portal
+ * offers the test build, production the real one.
+ */
+export const NATIVE_APP_DOWNLOADS = 'https://colegios-app-downloads.s3.ap-south-1.amazonaws.com/school-app/';
+
 export interface NativeAppRelease {
   versionCode: number;
   versionName: string;
-  /** Path of the APK on this portal. */
+  /** Full URL of the APK. */
   apk: string;
   /** Bytes. */
   size: number;
+  sha256?: string;
 }
 
 export function nativeAppChannel(): 'app' | 'app-test' | 'app-dev' {
@@ -122,8 +158,11 @@ export function nativeAppChannel(): 'app' | 'app-test' | 'app-dev' {
 }
 
 async function fetchNativeAppRelease(): Promise<NativeAppRelease | null> {
-  const r = await fetch(`/downloads/${nativeAppChannel()}.json`, { cache: 'no-store' });
-  return r.ok ? r.json() : null;
+  const url = `${NATIVE_APP_DOWNLOADS}${nativeAppChannel()}.json`;
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) return null;
+  const j = (await r.json()) as NativeAppRelease;
+  return { ...j, apk: new URL(j.apk, url).toString() };
 }
 
 /** The build on offer here: undefined while loading, null when there is none. */
