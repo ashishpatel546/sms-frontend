@@ -1,6 +1,7 @@
 {
   "group": {
     "academics": "পড়াশোনা",
+    "fees": "ফি",
     "gate": "গেট",
     "transport": "পরিবহন",
     "reports": "রিপোর্ট",
@@ -25,8 +26,10 @@
     "enrollment": "ভর্তি",
     "attendance": "উপস্থিতি",
     "leaves": "ছুটি",
-    "fees": "ফি",
+    "fees": "ফি ব্যবস্থাপনা",
     "online-payments": "অনলাইন পেমেন্ট",
+    "collections": "সংগ্রহ",
+    "fee-reports": "ফি রিপোর্ট",
     "exams": "পরীক্ষা",
     "homework": "বাড়ির কাজ",
     "pickup-scan": "QR স্ক্যান করুন",
