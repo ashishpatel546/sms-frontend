@@ -3,20 +3,22 @@
 import { RefreshCw, School, Smartphone } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { GetNativeAppCard } from '@/components/GetNativeApp';
 import { Button } from '@/components/ui/button';
 import { nativeApp, useInNativeApp, useNativeAppStatus, useNativeAppUpdate } from '@/lib/native-app';
 
 /**
  * On the profile pages, inside the school app only: the app's version,
  * "Check for updates" (the app shows its own update dialog when there is a
- * newer build) and "Change school". Renders nothing in a browser.
+ * newer build) and "Change school". In a browser, a link to the app's
+ * download page instead.
  */
 export function NativeAppCard() {
   const t = useTranslations('publicPages.schoolApp.card');
   const inApp = useInNativeApp();
   const status = useNativeAppStatus();
   const { update, check } = useNativeAppUpdate();
-  if (!inApp) return null;
+  if (!inApp) return <GetNativeAppCard />;
 
   const checking = update?.state === 'checking';
   const note =

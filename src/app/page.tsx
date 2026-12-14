@@ -8,6 +8,7 @@ import { getSchoolSlug } from "@/lib/env";
 import { setTokens, getDashboardRoute, getUser, markMustChangePasswordFlow } from "@/lib/auth";
 import { formatMobileInput, isValidMobile } from "@/lib/mobile";
 import SplashScreen from "@/components/SplashScreen";
+import { GetNativeAppLink } from "@/components/GetNativeApp";
 import { BorderBeam } from "@/components/ui/BorderBeam";
 import { LanguagePicker } from "@/components/ui/LanguagePicker";
 import {
@@ -461,6 +462,8 @@ export default function LoginPage() {
                 {t("contactSupport")}
               </a>
             </p>
+
+            <GetNativeAppLink className="mx-auto mt-3 flex w-fit items-center gap-1.5 text-[13px] font-semibold text-brand transition-colors hover:underline" />
 
             <div className="mt-4 space-y-1 text-center font-mono text-[10.5px] text-ink-faint">
               <p>

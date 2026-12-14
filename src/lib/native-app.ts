@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import useSWR from 'swr';
 
 /**
  * Our Android school app (sms-school-app) shows the portal in a WebView
@@ -132,24 +131,7 @@ export function useNativeAppUpdate(): { update: NativeAppUpdate | null; check: (
   return { update, check: canCheck ? () => nativeApp()?.checkUpdate?.() : null };
 }
 
-/**
- * The app is not in a store: sms-school-app `scripts/release.sh` publishes
- * each build to the S3 bucket colegios-app-downloads, with a version file
- * per channel that the app also reads to update itself. The stage portal
- * offers the test build, production the real one.
- */
-export const NATIVE_APP_DOWNLOADS = 'https://colegios-app-downloads.s3.ap-south-1.amazonaws.com/school-app/';
-
-export interface NativeAppRelease {
-  versionCode: number;
-  versionName: string;
-  /** Full URL of the APK. */
-  apk: string;
-  /** Bytes. */
-  size: number;
-  sha256?: string;
-}
-
+/** Which build this portal offers: the stage portals get the test build. */
 export function nativeAppChannel(): 'app' | 'app-test' | 'app-dev' {
   const host = typeof window === 'undefined' ? '' : window.location.hostname;
   if (host.endsWith('.test.colegios.in')) return 'app-test';
@@ -157,16 +139,15 @@ export function nativeAppChannel(): 'app' | 'app-test' | 'app-dev' {
   return 'app-dev';
 }
 
-async function fetchNativeAppRelease(): Promise<NativeAppRelease | null> {
-  const url = `${NATIVE_APP_DOWNLOADS}${nativeAppChannel()}.json`;
-  const r = await fetch(url, { cache: 'no-store' });
-  if (!r.ok) return null;
-  const j = (await r.json()) as NativeAppRelease;
-  return { ...j, apk: new URL(j.apk, url).toString() };
-}
-
-/** The build on offer here: undefined while loading, null when there is none. */
-export function useNativeAppRelease(): NativeAppRelease | null | undefined {
-  const { data, error } = useSWR('native-app-release', fetchNativeAppRelease, { revalidateOnFocus: false });
-  return error ? null : data;
+/**
+ * The download page for the app on colegios.in. The APK is the same for every
+ * school; `school` pre-fills the school ID the app asks for on first open, and
+ * `test` offers the test build to the stage portals and local dev.
+ */
+export function nativeAppDownloadUrl(slug: string): string {
+  const params = new URLSearchParams();
+  if (slug) params.set('school', slug);
+  if (nativeAppChannel() !== 'app') params.set('test', '');
+  const q = params.toString().replace(/=(?=&|$)/g, '');
+  return `https://www.colegios.in/app${q ? `?${q}` : ''}`;
 }
