@@ -37,7 +37,7 @@ function monthStart(): string {
 
 export default function OnlinePaymentsPage() {
     const t = useTranslations('directUpi.staff');
-    const tn = useTranslations('nav.item');
+    const tg = useTranslations('nav.group');
     const tr = useTranslations('directUpi');
     const locale = useLocale() as Locale;
     const fmtDateTime = useCallback(
@@ -201,7 +201,7 @@ export default function OnlinePaymentsPage() {
         <PageShell>
             <Toaster position="top-center" />
             <PageHeader
-                section={tn('fees')}
+                section={tg('fees')}
                 title={t('title')}
                 description={t('subtitle')}
                 meta={

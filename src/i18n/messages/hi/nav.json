@@ -1,6 +1,7 @@
 {
   "group": {
     "academics": "शैक्षणिक",
+    "fees": "फ़ीस",
     "gate": "गेट",
     "transport": "परिवहन",
     "reports": "रिपोर्ट",
@@ -25,8 +26,10 @@
     "enrollment": "नामांकन",
     "attendance": "उपस्थिति",
     "leaves": "छुट्टियाँ",
-    "fees": "फ़ीस",
+    "fees": "फ़ीस प्रबंधन",
     "online-payments": "ऑनलाइन भुगतान",
+    "collections": "संग्रह",
+    "fee-reports": "फ़ीस रिपोर्ट",
     "exams": "परीक्षाएँ",
     "homework": "गृहकार्य",
     "pickup-scan": "QR स्कैन करें",

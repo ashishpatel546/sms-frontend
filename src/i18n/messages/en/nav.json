@@ -1,6 +1,7 @@
 {
   "group": {
     "academics": "Academics",
+    "fees": "Fees",
     "gate": "Gate",
     "transport": "Transport",
     "reports": "Reports",
@@ -25,8 +26,10 @@
     "enrollment": "Enrollment",
     "attendance": "Attendance",
     "leaves": "Leaves",
-    "fees": "Fees",
+    "fees": "Manage fees",
     "online-payments": "Online payments",
+    "collections": "Collections",
+    "fee-reports": "Fee reports",
     "exams": "Examinations",
     "homework": "Homework",
     "pickup-scan": "Scan QR",

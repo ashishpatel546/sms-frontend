@@ -99,10 +99,18 @@ export function Sidebar({ collapsed, isMobileOpen, onMobileClose }: SidebarProps
     };
     // ────────────────────────────────────────────────────────────────────────
 
-    const isActive = (href: string) => {
+    const matches = (href: string) => {
         if (href === '/dashboard') return pathname === '/dashboard';
         return pathname === href || pathname.startsWith(`${href}/`);
     };
+    // Only the most specific match is "you are here": on
+    // /dashboard/fees/online-payments both Fees and Online payments match,
+    // and only Online payments should light up.
+    const activeHref = NAV_CONFIG.flatMap((g) => g.items)
+        .map((item) => item.href)
+        .filter(matches)
+        .sort((a, b) => b.length - a.length)[0];
+    const isActive = (href: string) => href === activeHref;
 
     return (
         <>
