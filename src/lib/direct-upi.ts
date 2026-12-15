@@ -43,6 +43,8 @@ export interface ParentClaim {
     amountReceived: number | null;
     receiptNumber: string | null;
     rejectReason: string | null;
+    /** Only when the school cancelled it: their reason. */
+    cancelReason: string | null;
     expiresAt: string;
     createdAt: string;
     decidedAt: string | null;
@@ -68,6 +70,7 @@ export interface StaffClaim {
     utr: string | null;
     utrSubmittedAt: string | null;
     createdAt: string;
+    expiresAt: string;
     amountReceived: number | null;
     excessAmount: number;
     excessHandling: "NEXT_DUE" | "REFUND" | null;
@@ -79,6 +82,8 @@ export interface StaffClaim {
 }
 
 export interface ClaimDetail extends StaffClaim {
+    /** The child's registered mobiles, to call the parent before deciding. */
+    parentPhones: string[];
     payerNote: string | null;
     dues: { monthKey: string; label: string; outstanding: number; status: string }[];
     duesError: string | null;
@@ -157,7 +162,9 @@ export const directUpi = {
         call<ParentClaim>("/fees/upi/claims", post({ studentId, academicYear, feeMonths })),
     submitUtr: (id: number, utr: string, payerNote?: string) =>
         call<ParentClaim>(`/fees/upi/claims/${id}/utr`, post({ utr, payerNote: payerNote || undefined })),
-    cancel: (id: number) => call<ParentClaim>(`/fees/upi/claims/${id}/cancel`, post()),
+    /** Parent: no reason needed. Fee staff: a reason the parent sees. */
+    cancel: (id: number, reason?: string) =>
+        call<ParentClaim>(`/fees/upi/claims/${id}/cancel`, post(reason ? { reason } : {})),
     forStudent: (studentId: number) => call<ParentClaim[]>(`/fees/upi/claims/student/${studentId}`),
 
     list: (q: { status?: string; from?: string; to?: string; search?: string; page?: number; limit?: number }) => {

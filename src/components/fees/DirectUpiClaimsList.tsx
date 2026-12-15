@@ -21,14 +21,16 @@ const PIGMENT: Record<UpiClaimStatus, Pigment> = {
  * A parent's recent Direct UPI payments for one child, newest first: what is
  * waiting for the school, what was approved (with its receipt) and what was
  * not verified (with the school's reason). A payment still missing its UTR
- * can be resumed.
+ * can be resumed (enter the UTR, or pay again from its QR) or cancelled. An
+ * expired one says what to do if money was taken.
  */
 export default function DirectUpiClaimsList({
     claims,
     onResume,
 }: {
     claims: ParentClaim[];
-    onResume: (claim: ParentClaim) => void;
+    /** `cancel`: open it straight at "cancel this payment?". */
+    onResume: (claim: ParentClaim, cancel?: boolean) => void;
 }) {
     const t = useTranslations('directUpi.parent');
     const tr = useTranslations('directUpi');
@@ -60,11 +62,34 @@ export default function DirectUpiClaimsList({
                             {c.status === 'REJECTED' && c.rejectReason && (
                                 <div className="text-[12px] text-accent-danger-deep">{t('reason', { reason: c.rejectReason })}</div>
                             )}
+                            {c.status === 'AWAITING_UTR' && (
+                                <div className="text-[12px] text-accent-warn-deep">
+                                    {t('awaitingHint', {
+                                        time: new Date(c.expiresAt).toLocaleString(INTL_LOCALE[locale], {
+                                            day: 'numeric',
+                                            month: 'short',
+                                            hour: 'numeric',
+                                            minute: '2-digit',
+                                        }),
+                                    })}
+                                </div>
+                            )}
+                            {c.status === 'EXPIRED' && (
+                                <div className="text-[12px] text-ink-muted">{t('expiredHint')}</div>
+                            )}
+                            {c.status === 'CANCELLED' && c.cancelReason && (
+                                <div className="text-[12px] text-ink-muted">{t('cancelledBySchool', { reason: c.cancelReason })}</div>
+                            )}
                         </div>
                         {c.status === 'AWAITING_UTR' && (
-                            <Button size="sm" variant="attn" onClick={() => onResume(c)}>
-                                {t('enterUtr')}
-                            </Button>
+                            <div className="flex gap-2">
+                                <Button size="sm" variant="ghost" onClick={() => onResume(c, true)}>
+                                    {t('cancel')}
+                                </Button>
+                                <Button size="sm" variant="attn" onClick={() => onResume(c)}>
+                                    {t('enterUtr')}
+                                </Button>
+                            </div>
                         )}
                     </li>
                 ))}

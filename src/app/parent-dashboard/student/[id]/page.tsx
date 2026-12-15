@@ -13,6 +13,7 @@ import toast, { Toaster } from "react-hot-toast";
 import ReceiptModal from "@/components/ReceiptModal";
 import DirectUpiPayModal from "@/components/fees/DirectUpiPayModal";
 import DirectUpiClaimsList from "@/components/fees/DirectUpiClaimsList";
+import { Button } from "@/components/ui/button";
 import { directUpi, type GatewayConfig, type ParentClaim } from "@/lib/direct-upi";
 import { getEnv } from "@/lib/env";
 import ExamScheduleParentView from "./ExamScheduleParentView";
@@ -223,7 +224,7 @@ export default function StudentDashboardPage() {
     // payments for this child, and the pay dialog (new or resumed).
     const [gateway, setGateway] = useState<GatewayConfig | null>(null);
     const [upiClaims, setUpiClaims] = useState<ParentClaim[]>([]);
-    const [upiPay, setUpiPay] = useState<{ feeMonths: string[]; resume?: ParentClaim } | null>(null);
+    const [upiPay, setUpiPay] = useState<{ feeMonths: string[]; resume?: ParentClaim; cancel?: boolean } | null>(null);
     const [visitorMgmtEnabled, setVisitorMgmtEnabled] = useState(false);
     const [showReceipt, setShowReceipt] = useState<any>(null);
     const [showReceiptsListModal, setShowReceiptsListModal] = useState<{ feeMonth: string, payments: any[], adjustments: any[], balanceRemaining: number, totalDue?: number, studentName?: string, studentClass?: string, studentSection?: string } | null>(null);
@@ -688,6 +689,25 @@ export default function StudentDashboardPage() {
     );
     const upiLockLabel = (m: { key: string; pendingUpiClaim?: unknown }): string | null =>
         m.pendingUpiClaim ? tu("pendingBadge") : awaitingUtrKeys.has(m.key) ? tu("status.AWAITING_UTR") : null;
+    const awaitingUpi = upiClaims.filter((c) => c.status === "AWAITING_UTR" && c.academicYear === academicYearString);
+    // Reopen a payment still without its UTR (enter it, pay again from its
+    // QR, or cancel). The quick fees sheet sits above dialogs, so it closes.
+    const resumeUpi = (c: ParentClaim, cancel?: boolean) => {
+        setShowFeesSheet(false);
+        setUpiPay({ feeMonths: c.feeMonths, resume: c, cancel });
+    };
+    // A month waiting for its UTR offers "Enter UTR" instead of a dead label.
+    const upiBadge = (m: { key: string; pendingUpiClaim?: unknown }) => {
+        const open = m.pendingUpiClaim ? null : awaitingUpi.find((c) => c.feeMonths.includes(m.key));
+        if (open) {
+            return (
+                <Button type="button" size="xs" variant="attn" onClick={(e) => { e.preventDefault(); resumeUpi(open); }}>
+                    {tu("enterUtr")}
+                </Button>
+            );
+        }
+        return <span className="text-[10px] px-2 py-0.5 bg-accent-info-tint text-accent-info-deep rounded-full font-bold uppercase tracking-wider">{upiLockLabel(m)}</span>;
+    };
     const payableDueItems = allDueItems.filter((m) => !upiLockLabel(m));
 
     const selectedAmountTotal = selectedMonths2Pay.reduce((sum, key) => {
@@ -852,7 +872,7 @@ export default function StudentDashboardPage() {
                     {isDirectUpi && (
                         <DirectUpiClaimsList
                             claims={upiClaims}
-                            onResume={(c) => setUpiPay({ feeMonths: c.feeMonths, resume: c })}
+                            onResume={resumeUpi}
                         />
                     )}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -914,7 +934,7 @@ export default function StudentDashboardPage() {
                                                             )}
                                                         </div>
                                                         {upiLockLabel(m) ? (
-                                                            <span className="text-[10px] px-2 py-0.5 bg-accent-info-tint text-accent-info-deep rounded-full font-bold uppercase tracking-wider">{upiLockLabel(m)}</span>
+                                                            upiBadge(m)
                                                         ) : m.status === 'PARTIAL' ? (
                                                             <span className="text-yellow-400 text-[10px] px-2 py-0.5 bg-yellow-500/10 rounded-full font-bold uppercase tracking-wider">{t("fees.partial")}</span>
                                                         ) : (
@@ -1004,7 +1024,7 @@ export default function StudentDashboardPage() {
                                                         )}
                                                     </div>
                                                     {upiLockLabel(m) ? (
-                                                        <span className="text-[10px] px-2 py-0.5 bg-accent-info-tint text-accent-info-deep rounded-full font-bold uppercase tracking-wider">{upiLockLabel(m)}</span>
+                                                        upiBadge(m)
                                                     ) : m.status === 'UPCOMING' ? (
                                                         <span className="text-sky-400 text-[10px] px-2 py-0.5 bg-sky-500/10 rounded-full font-bold uppercase tracking-wider">{t("fees.upcoming")}</span>
                                                     ) : m.status === 'PARTIAL' ? (
@@ -2005,6 +2025,7 @@ export default function StudentDashboardPage() {
                     academicYear={upiPay.resume?.academicYear ?? academicYearString}
                     feeMonths={upiPay.feeMonths}
                     resume={upiPay.resume ?? null}
+                    startWithCancel={upiPay.cancel}
                     onClose={() => setUpiPay(null)}
                     onChanged={refreshAfterUpi}
                 />
@@ -2348,6 +2369,8 @@ export default function StudentDashboardPage() {
                 studentInfo={info}
                 paymentEnabled={onlinePaymentEnabled}
                 lockedKeys={awaitingUtrKeys}
+                upiAwaiting={awaitingUpi}
+                onResumeUpi={resumeUpi}
                 onInitiatePayment={(keys, items) => processPayment(keys, items)}
                 onViewReceipt={(data) => setShowReceipt(data)}
                 onViewReceiptsList={(data) => setShowReceiptsListModal({

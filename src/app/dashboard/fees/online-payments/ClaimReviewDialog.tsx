@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { AlertTriangle, Landmark } from 'lucide-react';
+import { AlertTriangle, Landmark, Phone } from 'lucide-react';
 import { INTL_LOCALE, type Locale } from '@/i18n/config';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -26,7 +26,11 @@ type ActionKey = 'CREATED' | 'UTR_SUBMITTED' | 'APPROVED' | 'REJECTED' | 'CANCEL
 /**
  * One Direct UPI claim: what the parent says they paid, what those months owe
  * now, the student's recent payments and the claim's full history; plus the
- * approve (with amount actually received) and reject actions.
+ * approve (with amount actually received) and reject actions. Less money
+ * than owed is a part payment: staff are asked to call the parent first. A
+ * payment still without its UTR can only be cancelled (with a reason the
+ * parent sees); money that did arrive is collected at Fee collection with
+ * its UTR.
  */
 export default function ClaimReviewDialog({
     claimId,
@@ -64,7 +68,7 @@ export default function ClaimReviewDialog({
     const [note, setNote] = useState('');
     const [reason, setReason] = useState('');
     const [confirming, setConfirming] = useState(false);
-    const [busy, setBusy] = useState<'approve' | 'reject' | null>(null);
+    const [busy, setBusy] = useState<'approve' | 'reject' | 'cancel' | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
 
     const load = useCallback(async () => {
@@ -128,6 +132,22 @@ export default function ClaimReviewDialog({
         }
     };
 
+    const cancelClaim = async () => {
+        if (!claim) return;
+        setBusy('cancel');
+        setActionError(null);
+        try {
+            await directUpi.cancel(claim.id, reason.trim());
+            setClaim(await directUpi.detail(claim.id));
+            toastSuccess(t('cancelledToast'));
+            onDecided();
+        } catch (e) {
+            setActionError(e instanceof Error ? e.message : String(e));
+        } finally {
+            setBusy(null);
+        }
+    };
+
     const excessLabel = useMemo(
         () => ({ NEXT_DUE: t('nextDue'), REFUND: t('refund') }),
         [t],
@@ -176,6 +196,18 @@ export default function ClaimReviewDialog({
                             <Detail label={t('submitted')} mono>
                                 {fmt(claim.utrSubmittedAt)}
                             </Detail>
+                            {claim.parentPhones.length > 0 && (
+                                <Detail label={t('parentPhone')} mono>
+                                    <span className="flex flex-wrap gap-x-3 gap-y-1">
+                                        {claim.parentPhones.map((p) => (
+                                            <a key={p} href={`tel:${p}`} className="inline-flex min-h-8 items-center gap-1 text-brand hover:underline">
+                                                <Phone className="size-3.5" aria-hidden />
+                                                {p}
+                                            </a>
+                                        ))}
+                                    </span>
+                                </Detail>
+                            )}
                         </DetailGrid>
 
                         {claim.payerNote && (
@@ -221,8 +253,15 @@ export default function ClaimReviewDialog({
                         {claim.status === 'REJECTED' && (
                             <Note pigment="danger" title={t('rejectedBy', { name: claim.decidedBy?.name ?? '—', date: fmt(claim.decidedAt) })}>
                                 {claim.rejectReason}
+                                <div className="mt-1">{t('collectLater')}</div>
                             </Note>
                         )}
+                        {claim.status === 'CANCELLED' && claim.decidedBy && (
+                            <Note pigment="info" title={t('cancelledBy', { name: claim.decidedBy.name, date: fmt(claim.decidedAt) })}>
+                                {claim.decisionNote}
+                            </Note>
+                        )}
+                        {claim.status === 'EXPIRED' && <Note pigment="info">{t('expiredNote')}</Note>}
 
                         {actionError && <Note pigment="danger">{actionError}</Note>}
 
@@ -243,9 +282,13 @@ export default function ClaimReviewDialog({
                                         />
                                     </Field>
                                     {receivedValid && diff < 0 && (
-                                        <p className="text-[13px] text-accent-warn-deep">
-                                            {t('partial', { amount: Math.abs(diff).toLocaleString(INTL_LOCALE[locale]) })}
-                                        </p>
+                                        <Note pigment="attn" icon={<AlertTriangle />} title={t('partialTitle')}>
+                                            {t('partialWarn', {
+                                                received: receivedNum.toLocaleString(INTL_LOCALE[locale]),
+                                                owed: claim.owedNow.toLocaleString(INTL_LOCALE[locale]),
+                                                short: Math.abs(diff).toLocaleString(INTL_LOCALE[locale]),
+                                            })}
+                                        </Note>
                                     )}
                                     {needsExcessChoice && (
                                         <fieldset className="space-y-2">
@@ -321,7 +364,35 @@ export default function ClaimReviewDialog({
                                     >
                                         {busy === 'reject' ? t('rejecting') : t('reject')}
                                     </Button>
+                                    <p className="text-[12px] text-ink-muted">{t('rejectHint')}</p>
                                 </div>
+                            </div>
+                        )}
+
+                        {/* No UTR yet: the parent completes or cancels it; staff can only cancel */}
+                        {claim.status === 'AWAITING_UTR' && (
+                            <div className="space-y-3 rounded-lg border border-line p-4">
+                                <p className="text-[13px] text-ink">
+                                    {t('awaitingNote', { time: fmt(claim.expiresAt) })}
+                                </p>
+                                <Field label={t('cancelReason')} htmlFor="upi-cancel-reason">
+                                    <Textarea
+                                        id="upi-cancel-reason"
+                                        rows={2}
+                                        maxLength={500}
+                                        placeholder={t('cancelPlaceholder')}
+                                        value={reason}
+                                        onChange={(e) => setReason(e.target.value)}
+                                    />
+                                </Field>
+                                <Button
+                                    variant="destructive"
+                                    disabled={reason.trim().length < 3 || !!busy || readOnly}
+                                    title={readOnly ? READ_ONLY_TITLE : undefined}
+                                    onClick={cancelClaim}
+                                >
+                                    {busy === 'cancel' ? t('cancelling') : t('cancelPayment')}
+                                </Button>
                             </div>
                         )}
 
@@ -376,7 +447,11 @@ export default function ClaimReviewDialog({
                                     <li key={i} className="flex flex-wrap gap-x-2">
                                         <span className="tabular text-ink-muted">{fmt(e.at)}</span>
                                         <span className="font-medium">
-                                            {ACTIONS.includes(e.action) ? t(`action.${e.action as ActionKey}`) : e.action}
+                                            {e.action === 'REMINDED' && e.details?.to === 'parent'
+                                                ? t('action.REMINDED_PARENT')
+                                                : ACTIONS.includes(e.action)
+                                                  ? t(`action.${e.action as ActionKey}`)
+                                                  : e.action}
                                         </span>
                                         <span className="text-ink-muted">
                                             {e.actorName ? t('by', { name: e.actorName }) : t('system')}
