@@ -6,13 +6,9 @@
     "upiId": "UPI ID",
     "amount": "Amount",
     "ref": "Payment ref",
-    "copy": "Copy",
-    "copied": "Copied",
-    "stepOpenApp": "Tap the button to open your UPI app. The amount is already filled in.",
-    "stepScan": "Scan this QR code with any UPI app (GPay, PhonePe, Paytm, BHIM).",
-    "openApp": "Open UPI app",
-    "orScan": "Or scan this QR code from another phone",
-    "stepUtr": "After paying, enter the 12-digit UTR shown in your UPI app.",
+    "stepScan": "Scan this QR code with any UPI app (GPay, PhonePe, Paytm, BHIM), or pay to the UPI ID above. The amount is in the QR.",
+    "stepSaveQr": "Save the QR, then in your UPI app tap Scan and pick it from your gallery. Or copy the UPI ID and amount and pay to them in any UPI app.",
+    "stepUtr": "After paying, add the 12-digit UTR: upload a screenshot of the payment, scan the success screen with the camera, or type it.",
     "utrLabel": "UTR (UPI reference number)",
     "utrPlaceholder": "12 digits, e.g. 432112345678",
     "utrHelp": "Open this payment in your UPI app. Look for \"UPI Ref No.\" or \"UTR\": it is a 12-digit number.",
@@ -25,16 +21,30 @@
     "close": "Close",
     "doneTitle": "Payment details sent",
     "doneBody": "The school will check ₹{amount} (UTR {utr}) against its bank statement. Your receipt appears here once it is approved, usually within one working day.",
-    "notPaidHint": "Not paid yet? Pay first, then enter the UTR here.",
-    "appResult": {
-      "success": "Your UPI app says the payment went through. We filled in the UTR it gave us: check it matches the app, then submit.",
-      "successNoUtr": "Your UPI app says the payment went through but did not share the UTR. Open the payment in the app and enter the 12-digit UTR below.",
-      "pending": "Your UPI app says the payment is still processing. When it shows as successful, enter the UTR below.",
-      "failed": "Your UPI app says the payment failed. If money left your account anyway, enter the UTR below. Otherwise, pay again.",
-      "cancelled": "The UPI app closed without saying whether you paid. If you paid, enter the UTR below. Otherwise, pay again.",
-      "noApp": "No UPI app was found on this phone. Install GPay, PhonePe, Paytm or BHIM, or scan the QR code from another phone.",
-      "unknown": "Could not tell from your UPI app whether the payment went through. If you paid, enter the UTR below."
-    }
+    "notPaidHint": "Not paid yet? Pay first, then enter the UTR here."
+  },
+  "qr": {
+    "qrLabel": "UPI payment QR code",
+    "saveQr": "Save QR",
+    "saving": "Saving…",
+    "copyVpa": "Copy UPI ID",
+    "copyAmount": "Copy amount",
+    "copied": "Copied",
+    "saveFailed": "Could not save the QR. Take a screenshot of it instead."
+  },
+  "utrScan": {
+    "upload": "Upload screenshot",
+    "scan": "Scan with camera",
+    "cameraHint": "Point the camera at the payment's success screen, with the UTR in view.",
+    "capture": "Read UTR",
+    "closeCamera": "Close camera",
+    "reading": "Reading the UTR…",
+    "found": "Found UTR {utr}. Check it matches your UPI app before submitting.",
+    "foundUnsure": "Found {utr}, but the picture has more than one 12-digit number. Check it is the UTR before submitting.",
+    "amountNotSeen": "We could not see {amount} on this payment. Check you paid the right amount.",
+    "notFound": "Could not find a 12-digit UTR in this picture. Try a clearer screenshot or type the UTR below.",
+    "failed": "Could not read the picture. Type the UTR below.",
+    "noCamera": "The camera is not available. Upload a screenshot or type the UTR below."
   },
   "parent": {
     "pendingBadge": "Verification pending",

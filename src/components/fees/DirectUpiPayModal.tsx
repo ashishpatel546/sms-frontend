@@ -2,39 +2,29 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import QRCode from 'react-qr-code';
-import { CheckCircle2, Copy, Smartphone } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { INTL_LOCALE, type Locale } from '@/i18n/config';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Money } from '@/components/ui/Money';
 import { Field, Input } from '@/components/ui/Field';
 import { Note } from '@/components/ui/Panel';
-import type { Pigment } from '@/components/ui/pigment';
 import { Loader } from '@/components/ui/Loader';
 import { canOpenUpiApp, cleanUtr, directUpi, type ParentClaim } from '@/lib/direct-upi';
-import { nativeApp, useInNativeApp, useNativeUpiResult, type NativeUpiResult } from '@/lib/native-app';
-
-/** How each answer from the UPI app is shown (inside our Android app). */
-const RESULT_NOTE: Record<
-    NativeUpiResult['status'],
-    { pigment: Pigment; key: 'success' | 'pending' | 'failed' | 'cancelled' | 'noApp' | 'unknown' }
-> = {
-    SUCCESS: { pigment: 'success', key: 'success' },
-    PENDING: { pigment: 'attn', key: 'pending' },
-    FAILED: { pigment: 'danger', key: 'failed' },
-    CANCELLED: { pigment: 'attn', key: 'cancelled' },
-    NO_APP: { pigment: 'danger', key: 'noApp' },
-    UNKNOWN: { pigment: 'attn', key: 'unknown' },
-};
+import UpiQrBlock from './UpiQrBlock';
+import UtrReader from './UtrReader';
 
 /**
  * Parent pays the school's own UPI ID (no gateway), then enters the UTR.
- * Inside our Android app the button hands the payment to the parent's UPI
- * app through the app, which brings back the UTR when the UPI app shares
- * one; it is filled in for the parent to check, never submitted on its own.
- * Opening it either starts a new payment for `feeMonths` (amount locked by
- * the backend) or resumes `resume`, a payment still waiting for its UTR.
+ * Paying is by the QR (scanned, or saved and picked from the gallery in the
+ * UPI app on the same phone) or by typing the UPI ID and amount: both work
+ * with every bank. There is no "Open UPI app" button: a UPI app opened by
+ * another app was refused for the school's merchant UPI ID (IDFC) and for
+ * personal ones (PhonePe, GPay), 2026-12-15. The UTR can be read from a
+ * screenshot or a camera photo of the success screen; it only fills the box
+ * for the parent to check. Opening this either starts a new payment for
+ * `feeMonths` (amount locked by the backend) or resumes `resume`, a payment
+ * still waiting for its UTR.
  */
 export default function DirectUpiPayModal({
     studentId,
@@ -56,21 +46,12 @@ export default function DirectUpiPayModal({
     const locale = useLocale() as Locale;
     const [claim, setClaim] = useState<ParentClaim | null>(resume ?? null);
     const [error, setError] = useState<string | null>(null);
-    const [typedUtr, setTypedUtr] = useState<string | null>(null);
+    const [utr, setUtr] = useState('');
     const [utrTouched, setUtrTouched] = useState(false);
     const [note, setNote] = useState('');
     const [busy, setBusy] = useState(false);
-    const [copied, setCopied] = useState(false);
     const mobile = canOpenUpiApp();
-    const inApp = useInNativeApp();
-    const appResult = useNativeUpiResult(claim?.ref);
     const started = useRef(false);
-    // What the parent typed wins; until they type, the UTR the UPI app sent.
-    const utr = typedUtr ?? appResult?.utr ?? '';
-    const resultNote = appResult ? RESULT_NOTE[appResult.status] : null;
-    // A success without a UTR asks the parent to look it up in the app.
-    const resultKey =
-        resultNote && appResult?.status === 'SUCCESS' && !appResult.utr ? 'successNoUtr' : resultNote?.key;
 
     useEffect(() => {
         if (resume || started.current) return;
@@ -109,17 +90,6 @@ export default function DirectUpiPayModal({
         } catch (e) {
             setError(e instanceof Error ? e.message : String(e));
             setBusy(false);
-        }
-    };
-
-    const copyVpa = async () => {
-        if (!claim) return;
-        try {
-            await navigator.clipboard.writeText(claim.payeeVpa);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
-        } catch {
-            /* clipboard blocked: the ID is on screen to type */
         }
     };
 
@@ -163,13 +133,8 @@ export default function DirectUpiPayModal({
                             <div className="mt-1 font-display text-2xl">
                                 <Money symbol amount={claim.amount} />
                             </div>
-                            <div className="mt-2 flex items-center justify-between gap-2">
-                                <span className="tabular truncate text-[13px]">
-                                    {t('upiId')}: {claim.payeeVpa}
-                                </span>
-                                <Button variant="ghost" size="xs" onClick={copyVpa}>
-                                    <Copy /> {copied ? t('copied') : t('copy')}
-                                </Button>
+                            <div className="tabular mt-2 break-all text-[13px]">
+                                {t('upiId')}: {claim.payeeVpa}
                             </div>
                             <div className="tabular text-[12px] text-ink-muted">
                                 {t('ref')}: {claim.ref}
@@ -179,40 +144,30 @@ export default function DirectUpiPayModal({
                         {/* Step 1: pay */}
                         {claim.upiLink && (
                             <div className="space-y-3">
-                                {mobile ? (
-                                    <>
-                                        <p className="text-[13.5px] text-ink">1. {t('stepOpenApp')}</p>
-                                        {inApp ? (
-                                            <Button
-                                                variant="primary"
-                                                size="lg"
-                                                block
-                                                onClick={() => nativeApp()?.payUpi(claim.upiLink!, claim.ref)}
-                                            >
-                                                <Smartphone /> {t('openApp')}
-                                            </Button>
-                                        ) : (
-                                            <Button variant="primary" size="lg" block render={<a href={claim.upiLink} />}>
-                                                <Smartphone /> {t('openApp')}
-                                            </Button>
-                                        )}
-                                        {resultNote && resultKey && (
-                                            <Note pigment={resultNote.pigment}>{t(`appResult.${resultKey}`)}</Note>
-                                        )}
-                                        <p className="text-center text-[12px] text-ink-muted">{t('orScan')}</p>
-                                    </>
-                                ) : (
-                                    <p className="text-[13.5px] text-ink">1. {t('stepScan')}</p>
-                                )}
-                                <div className="mx-auto w-fit rounded-lg bg-white p-3">
-                                    <QRCode value={claim.upiLink} size={mobile ? 150 : 200} aria-label={t('stepScan')} />
-                                </div>
+                                <p className="text-[13.5px] text-ink">1. {mobile ? t('stepSaveQr') : t('stepScan')}</p>
+                                <UpiQrBlock
+                                    link={claim.upiLink}
+                                    payeeName={claim.payeeName}
+                                    vpa={claim.payeeVpa}
+                                    amount={claim.amount}
+                                    amountText={`₹${claim.amount.toLocaleString('en-IN')}`}
+                                    refCode={claim.ref}
+                                    size={mobile ? 160 : 200}
+                                />
                             </div>
                         )}
 
                         {/* Step 2: UTR */}
                         <div className="space-y-3">
                             <p className="text-[13.5px] text-ink">2. {t('stepUtr')}</p>
+                            <UtrReader
+                                amount={claim.amount}
+                                amountText={`₹${claim.amount.toLocaleString(INTL_LOCALE[locale])}`}
+                                onUtr={(u) => {
+                                    setUtr(u);
+                                    setUtrTouched(true);
+                                }}
+                            />
                             <Field
                                 label={t('utrLabel')}
                                 htmlFor="upi-utr"
@@ -228,7 +183,7 @@ export default function DirectUpiPayModal({
                                     placeholder={t('utrPlaceholder')}
                                     value={utr}
                                     maxLength={20}
-                                    onChange={(e) => setTypedUtr(e.target.value)}
+                                    onChange={(e) => setUtr(e.target.value)}
                                     onBlur={() => setUtrTouched(true)}
                                 />
                             </Field>
