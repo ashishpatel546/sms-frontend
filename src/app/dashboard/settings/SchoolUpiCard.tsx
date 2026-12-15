@@ -30,11 +30,12 @@ const VPA_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{1,255}@[a-zA-Z]{2,64}$/;
 
 /**
  * A ₹1 payment link with no `pn`: the UPI app fills in the bank's name. The
- * Android app opens only links shaped like a claim's (`tr` = a `UPI` + 8
- * character reference, sms-school-app Upi.REF), so the check gets one too.
+ * Android app opens only links carrying a claim-shaped reference (`UPI` + 8,
+ * sms-school-app Upi.REF), so the check puts one in the note. No `tr`: banks
+ * refuse it app-to-app for counter-QR merchant IDs.
  */
 function checkLink(vpa: string, ref: string): string {
-    return `upi://pay?pa=${encodeURIComponent(vpa)}&am=1.00&cu=INR&tr=${ref}&tn=${encodeURIComponent("Colegios UPI check")}`;
+    return `upi://pay?pa=${encodeURIComponent(vpa).replace(/%40/g, "@")}&am=1.00&cu=INR&tn=${encodeURIComponent(`Colegios UPI check ${ref}`)}`;
 }
 
 /** A check in progress survives the page reloading while the UPI app is open. */
