@@ -10,6 +10,7 @@ import { useRbac } from "@/lib/rbac";
 import { authFetch } from "@/lib/auth";
 import { useReadOnlySession, READ_ONLY_TITLE } from "@/lib/support-session";
 import { SchoolLanguageCard } from "./SchoolLanguageCard";
+import { SchoolUpiCard } from "./SchoolUpiCard";
 import { useLocale, useTranslations } from "next-intl";
 import { INTL_LOCALE } from "@/i18n/config";
 
@@ -568,6 +569,7 @@ export default function SettingsPage() {
             {activeTab === 'system' && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <SchoolLanguageCard canEdit={rbac.canEditSettings} readOnly={readOnly} />
+                    {rbac.canEditSettings && <SchoolUpiCard readOnly={readOnly} />}
 
                     {/* Academic Sessions panel */}
                     <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
