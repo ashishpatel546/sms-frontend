@@ -6,6 +6,7 @@ import { INTL_LOCALE } from "@/i18n/config";
 import { authFetch } from "@/lib/auth";
 import { API_BASE_URL } from "@/lib/api";
 import { clearAiAccessCache } from "@/lib/ai-access";
+import { useInNativeApp } from "@/lib/native-app";
 import {
   Sparkles, Zap, Calendar, RefreshCw, TrendingUp, ArrowUpCircle, Check, Crown, Cpu,
 } from "lucide-react";
@@ -137,6 +138,9 @@ function loadRazorpay(): Promise<boolean> {
 
 export function AiPlanTool() {
   const t = useTranslations("ai.tools");
+  // Google Play: plans are bought only outside the Android app, and the app
+  // must not point there either, so it shows the plan and usage only.
+  const inApp = useInNativeApp();
   const locale = useLocale();
   const tierName = (tier?: number) => {
     const key = MODEL_TIER_KEYS[tier ?? 1];
@@ -361,14 +365,14 @@ export function AiPlanTool() {
       {/* ── Expiry Warning ─────────────────────────────────────────── */}
       {status?.is_expired && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex justify-between items-center">
-          <span><strong>{t("plan.expiredTitle")}</strong> {t("plan.expiredBody")}</span>
-          <button onClick={handleShowPlans} className="bg-red-600 hover:bg-red-700 transition-colors text-white px-3 py-1.5 rounded-lg font-medium text-xs">{t("plan.renew")}</button>
+          <span><strong>{t("plan.expiredTitle")}</strong> {inApp ? t("plan.expiredBodyApp") : t("plan.expiredBody")}</span>
+          {!inApp && <button onClick={handleShowPlans} className="bg-red-600 hover:bg-red-700 transition-colors text-white px-3 py-1.5 rounded-lg font-medium text-xs">{t("plan.renew")}</button>}
         </div>
       )}
       {status?.is_expiring_soon && !status?.is_expired && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 flex justify-between items-center">
-          <span><strong>{t("plan.expiringTitle", { days: status.days_remaining ?? "" })}</strong> {t("plan.expiringBody")}</span>
-          <button onClick={handleShowPlans} className="bg-amber-600 hover:bg-amber-700 transition-colors text-white px-3 py-1.5 rounded-lg font-medium text-xs">{t("plan.renewEarly")}</button>
+          <span><strong>{t("plan.expiringTitle", { days: status.days_remaining ?? "" })}</strong> {!inApp && t("plan.expiringBody")}</span>
+          {!inApp && <button onClick={handleShowPlans} className="bg-amber-600 hover:bg-amber-700 transition-colors text-white px-3 py-1.5 rounded-lg font-medium text-xs">{t("plan.renewEarly")}</button>}
         </div>
       )}
 
@@ -398,9 +402,9 @@ export function AiPlanTool() {
                 <p className="font-semibold text-violet-800 dark:text-violet-300 text-sm">{t("plan.noPlanTitle")}</p>
               </div>
               <p className="text-xs text-violet-600 dark:text-violet-400">
-                {t("plan.noPlanBody")}
+                {inApp ? t("plan.noPlanBodyApp") : t("plan.noPlanBody")}
               </p>
-              {!showPlans && (
+              {!showPlans && !inApp && (
                 <button
                   onClick={handleShowPlans}
                   className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-600 text-white text-xs font-semibold hover:bg-violet-700 transition-colors"
@@ -468,7 +472,7 @@ export function AiPlanTool() {
             </div>
 
             {/* Upgrade CTA */}
-            {status.can_upgrade && !showPlans && (
+            {status.can_upgrade && !showPlans && !inApp && (
               <button
                 onClick={handleShowPlans}
                 className="mt-4 flex items-center gap-2 px-4 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white text-sm font-semibold transition-colors"
@@ -520,7 +524,7 @@ export function AiPlanTool() {
           )}
 
           {/* ── Top Up Credits ────────────────────────────────────── */}
-          {!showTopup ? (
+          {inApp ? null : !showTopup ? (
             <div className={`rounded-xl border p-4 flex items-center justify-between gap-4 transition-colors ${
               status.has_active_plan
                 ? "border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/20"
@@ -603,7 +607,7 @@ export function AiPlanTool() {
           )}
 
           {/* ── Available plans ──────────────────────────────────── */}
-          {showPlans && (
+          {showPlans && !inApp && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold text-ink">

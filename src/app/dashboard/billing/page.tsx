@@ -8,6 +8,7 @@ import { INTL_LOCALE, type Locale } from '@/i18n/config';
 import { API_BASE_URL } from '@/lib/api';
 import { authFetch } from '@/lib/auth';
 import { useRbac } from '@/lib/rbac';
+import { useInNativeApp } from '@/lib/native-app';
 import { downloadInvoicePdf, type InvoiceDetail } from '@/lib/billing-invoice-pdf';
 
 interface BillingSummary {
@@ -120,6 +121,8 @@ export default function BillingPage() {
   const rupees = (paise: number) => formatRupees(paise, intl);
   const formatDate = (value: string | null) => formatDateIn(value, intl);
   const rbac = useRbac();
+  // Google Play: invoices are paid outside the Android app; it shows and downloads them only.
+  const inApp = useInNativeApp();
   const [summary, setSummary] = useState<BillingSummary | null>(null);
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -548,7 +551,7 @@ export default function BillingPage() {
                         )}
                         PDF
                       </button>
-                      {invoice.balancePaise > 0 &&
+                      {!inApp && invoice.balancePaise > 0 &&
                         invoice.status !== 'VOID' && (
                           <button
                             onClick={() => void pay(invoice)}
@@ -560,7 +563,7 @@ export default function BillingPage() {
                         )}
                     </td>
                   </tr>
-                  {invoice.balancePaise > 0 && invoice.status !== 'VOID' && (
+                  {!inApp && invoice.balancePaise > 0 && invoice.status !== 'VOID' && (
                     <tr key={`${invoice.id}-coupon`}>
                       <td colSpan={6} className="px-5 pb-3 pt-0">
                         <div className="flex flex-wrap items-center gap-2">

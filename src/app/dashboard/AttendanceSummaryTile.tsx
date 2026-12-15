@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useFeatureFlag } from '@/lib/useSchoolFeatures';
 import { INTL_LOCALE, type Locale } from '@/i18n/config';
 import { useRbac } from '@/lib/rbac';
+import { useInNativeApp } from '@/lib/native-app';
 import { attendanceSettingsApi, type AttendanceTodaySummary } from '@/lib/attendance-settings-api';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PIGMENT_CLASS, pigmentFor } from '@/components/ui/pigment';
@@ -34,6 +35,7 @@ export default function AttendanceSummaryTile() {
   const tu = useTranslations('ui');
   const locale = useLocale() as Locale;
   const rbac = useRbac();
+  const inApp = useInNativeApp(); // no plan buying inside the Android app (Google Play)
   const { enabled, status } = useFeatureFlag('hr_portal');
   const [summary, setSummary] = useState<AttendanceTodaySummary | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -94,7 +96,7 @@ export default function AttendanceSummaryTile() {
                 : t('staffAttendance.higherPlan')}
             </p>
             {status !== 'error' && (
-              rbac.isSuperAdmin ? (
+              inApp ? null : rbac.isSuperAdmin ? (
                 <Link
                   href="/dashboard/billing"
                   className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-brand hover:text-brand-deep"
