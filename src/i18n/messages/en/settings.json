@@ -146,7 +146,6 @@
     "saving": "Saving…",
     "saved": "School UPI account updated",
     "saveFailed": "Could not save the UPI account",
-    "confirmChange": "Parents' payments will go to {vpa} from now on. Payments already started stay with the old UPI ID. All fee staff will be told about the change. Continue?",
     "note": "Every change is recorded in the activity log, and fee staff are notified when the UPI ID changes.",
     "verify": "Verify with ₹1",
     "verifyHint": "Check the name the bank has for this UPI ID before saving.",
@@ -161,6 +160,21 @@
     "checkedWrong": "Wrong name: check the UPI ID before saving",
     "checkFailed": "Could not record the check",
     "verified": "Name confirmed",
-    "cancel": "Close"
+    "cancel": "Close",
+    "result": {
+      "success": "Back from your UPI app: the ₹1 went through. Check that it shows in the school's bank account.",
+      "pending": "Back from your UPI app: the ₹1 is still processing.",
+      "failed": "Back from your UPI app: the ₹1 did not go through. That is fine if you only wanted to see the name.",
+      "cancelled": "Back from your UPI app without paying. That is fine if you only wanted to see the name.",
+      "noApp": "No UPI app was found on this phone. Install GPay, PhonePe, Paytm or BHIM, or scan the QR code from another phone.",
+      "unknown": "Back from your UPI app. It did not say whether the ₹1 went through."
+    },
+    "warnTitle": "Check before you change the school's UPI account",
+    "warnBody": "From now on, parents' fee payments go to the new account. Payments already started stay with the old UPI ID. All fee staff will be told, and the change is recorded in the activity log.",
+    "warnFrom": "Now",
+    "warnTo": "New",
+    "warnNotVerified": "This UPI ID has not been verified with ₹1. Verify it first unless you are sure the name is right.",
+    "warnWait": "Continue in {seconds}s",
+    "warnContinue": "Yes, change it"
   }
 }

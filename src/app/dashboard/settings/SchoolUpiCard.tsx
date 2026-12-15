@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import QRCode from "react-qr-code";
-import { BadgeCheck, IndianRupee, Loader2, Smartphone } from "lucide-react";
+import { AlertTriangle, BadgeCheck, IndianRupee, Loader2, Smartphone } from "lucide-react";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { READ_ONLY_TITLE } from "@/lib/support-session";
-import { nativeApp, useInNativeApp } from "@/lib/native-app";
+import { nativeApp, useInNativeApp, useNativeUpiResult, type NativeUpiResult } from "@/lib/native-app";
+import { Note } from "@/components/ui/Panel";
+import type { Pigment } from "@/components/ui/pigment";
 import { canOpenUpiApp, directUpi, UpiApiError, type UpiAccountSettings } from "@/lib/direct-upi";
 
 // Same rule as sms-backend's isValidVpa (direct-upi.rules.ts).
@@ -26,9 +28,42 @@ const VPA_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{1,255}@[a-zA-Z]{2,64}$/;
  * registered. The admin's answer is activity-logged; saving does not need it.
  */
 
-/** A ₹1 payment link with no `pn`: the UPI app fills in the bank's name. */
-function checkLink(vpa: string): string {
-    return `upi://pay?pa=${encodeURIComponent(vpa)}&am=1.00&cu=INR&tn=${encodeURIComponent("Colegios UPI check")}`;
+/**
+ * A ₹1 payment link with no `pn`: the UPI app fills in the bank's name. The
+ * Android app opens only links shaped like a claim's (`tr` = a `UPI` + 8
+ * character reference, sms-school-app Upi.REF), so the check gets one too.
+ */
+function checkLink(vpa: string, ref: string): string {
+    return `upi://pay?pa=${encodeURIComponent(vpa)}&am=1.00&cu=INR&tr=${ref}&tn=${encodeURIComponent("Colegios UPI check")}`;
+}
+
+/** A check in progress survives the page reloading while the UPI app is open. */
+const CHECK_KEY = "upiCheck";
+
+const RESULT_PIGMENT: Record<NativeUpiResult["status"], Pigment> = {
+    SUCCESS: "success",
+    PENDING: "attn",
+    FAILED: "attn",
+    CANCELLED: "attn",
+    NO_APP: "danger",
+    UNKNOWN: "attn",
+};
+const RESULT_KEY = {
+    SUCCESS: "success",
+    PENDING: "pending",
+    FAILED: "failed",
+    CANCELLED: "cancelled",
+    NO_APP: "noApp",
+    UNKNOWN: "unknown",
+} as const;
+
+/** Seconds the warning holds "Continue" back, so it is read, not clicked through. */
+const WARN_SECONDS = 10;
+
+function newCheckRef(): string {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const bytes = crypto.getRandomValues(new Uint8Array(8));
+    return "UPI" + Array.from(bytes, (b) => chars[b % chars.length]).join("");
 }
 export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
     const t = useTranslations("settings.upi");
@@ -38,9 +73,31 @@ export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
     const [bank, setBank] = useState("");
     const [busy, setBusy] = useState(false);
     const [checking, setChecking] = useState<string | null>(null);
+    const [checkRef, setCheckRef] = useState("");
     const [verifiedVpa, setVerifiedVpa] = useState<string | null>(null);
     const [recording, setRecording] = useState(false);
+    const [warning, setWarning] = useState(false);
+    const [wait, setWait] = useState(0);
     const inApp = useInNativeApp();
+    const appResult = useNativeUpiResult(checking ? checkRef : null);
+
+    const startCheck = (vpa: string, ref: string) => {
+        setCheckRef(ref);
+        setChecking(vpa);
+        try {
+            sessionStorage.setItem(CHECK_KEY, JSON.stringify({ vpa, ref }));
+        } catch {
+            /* private mode: the dialog just won't survive a reload */
+        }
+    };
+    const endCheck = () => {
+        setChecking(null);
+        try {
+            sessionStorage.removeItem(CHECK_KEY);
+        } catch {
+            /* ignore */
+        }
+    };
 
     useEffect(() => {
         let cancelled = false;
@@ -52,6 +109,17 @@ export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
                 setVpa(s.upiVpa ?? "");
                 setPayee(s.upiPayeeName ?? "");
                 setBank(s.upiBankName ?? "");
+                // Android may have reloaded the page while the UPI app was open:
+                // bring the check back so the admin can answer it.
+                try {
+                    const kept = JSON.parse(sessionStorage.getItem(CHECK_KEY) ?? "null") as { vpa?: string; ref?: string } | null;
+                    if (kept?.vpa && kept.ref && s.gateway === "DIRECT_UPI") {
+                        setCheckRef(kept.ref);
+                        setChecking(kept.vpa);
+                    }
+                } catch {
+                    /* ignore */
+                }
             })
             .catch(() => {
                 /* no feature / not super admin: the card stays hidden */
@@ -60,6 +128,13 @@ export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
             cancelled = true;
         };
     }, []);
+
+    // Counts the warning down; "Continue" unlocks at zero.
+    useEffect(() => {
+        if (!warning || wait <= 0) return;
+        const id = setTimeout(() => setWait((w) => w - 1), 1000);
+        return () => clearTimeout(id);
+    }, [warning, wait]);
 
     if (!saved || saved.gateway !== "DIRECT_UPI") return null;
 
@@ -71,9 +146,22 @@ export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
         bank.trim() !== (saved.upiBankName ?? "");
     const canSave = !readOnly && !busy && changed && vpaTrim !== "" && !vpaInvalid && payee.trim() !== "";
 
-    const save = async () => {
+    const vpaChanged = !!saved.upiVpa && vpaTrim !== saved.upiVpa;
+    const payeeChanged = !!saved.upiPayeeName && payee.trim() !== saved.upiPayeeName;
+
+    /** Changing where the money goes, or the name parents see, needs the warning first. */
+    const save = () => {
         if (!canSave) return;
-        if (vpaTrim !== saved.upiVpa && !confirm(t("confirmChange", { vpa: vpaTrim }))) return;
+        if (vpaChanged || payeeChanged) {
+            setWait(WARN_SECONDS);
+            setWarning(true);
+            return;
+        }
+        void commit();
+    };
+
+    const commit = async () => {
+        setWarning(false);
         setBusy(true);
         try {
             const next = await directUpi.updateSettings({
@@ -105,7 +193,7 @@ export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
                 setVerifiedVpa(null);
                 toast.error(t("checkedWrong"));
             }
-            setChecking(null);
+            endCheck();
         } catch {
             toast.error(t("checkFailed"));
         } finally {
@@ -161,7 +249,7 @@ export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
                             className="mt-2"
                             disabled={!canVerify}
                             title={readOnly ? READ_ONLY_TITLE : t("verifyHint")}
-                            onClick={() => setChecking(vpaTrim)}
+                            onClick={() => startCheck(vpaTrim, newCheckRef())}
                         >
                             {t("verify")}
                         </Button>
@@ -205,8 +293,59 @@ export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
                 </button>
             </div>
 
+            {warning && (
+                <Dialog open onOpenChange={(open) => !open && setWarning(false)}>
+                    <DialogContent className="sm:max-w-md max-h-[92dvh] overflow-y-auto">
+                        <DialogHeader>
+                            <DialogTitle className="flex items-center gap-2">
+                                <AlertTriangle className="size-5 shrink-0 text-accent-deep" aria-hidden />
+                                {t("warnTitle")}
+                            </DialogTitle>
+                        </DialogHeader>
+                        <div className="space-y-4">
+                            <p className="text-[13.5px] leading-relaxed text-ink">{t("warnBody")}</p>
+                            <dl className="space-y-3 rounded-lg border border-line p-3 text-[13px]">
+                                {vpaChanged && (
+                                    <div className="min-w-0">
+                                        <dt className="font-semibold text-ink">{t("vpa")}</dt>
+                                        <dd className="mt-1 break-all text-ink-muted">
+                                            {t("warnFrom")}: <span className="line-through">{saved.upiVpa}</span>
+                                        </dd>
+                                        <dd className="break-all font-semibold text-ink">
+                                            {t("warnTo")}: {vpaTrim}
+                                        </dd>
+                                    </div>
+                                )}
+                                {payeeChanged && (
+                                    <div className="min-w-0">
+                                        <dt className="font-semibold text-ink">{t("payee")}</dt>
+                                        <dd className="mt-1 break-words text-ink-muted">
+                                            {t("warnFrom")}: <span className="line-through">{saved.upiPayeeName}</span>
+                                        </dd>
+                                        <dd className="break-words font-semibold text-ink">
+                                            {t("warnTo")}: {payee.trim()}
+                                        </dd>
+                                    </div>
+                                )}
+                            </dl>
+                            {vpaChanged && verifiedVpa !== vpaTrim && (
+                                <Note pigment="attn">{t("warnNotVerified")}</Note>
+                            )}
+                        </div>
+                        <DialogFooter className="mt-2 flex-col gap-2 sm:flex-row">
+                            <Button variant="ghost" onClick={() => setWarning(false)}>
+                                {t("cancel")}
+                            </Button>
+                            <Button variant="primary" onClick={() => void commit()} disabled={wait > 0 || busy}>
+                                {wait > 0 ? t("warnWait", { seconds: wait }) : t("warnContinue")}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            )}
+
             {checking && (
-                <Dialog open onOpenChange={(open) => !open && !recording && setChecking(null)}>
+                <Dialog open onOpenChange={(open) => !open && !recording && endCheck()}>
                     <DialogContent className="sm:max-w-md max-h-[92dvh] overflow-y-auto">
                         <DialogHeader>
                             <DialogTitle>{t("verifyTitle")}</DialogTitle>
@@ -221,24 +360,29 @@ export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
                                         variant="primary"
                                         size="lg"
                                         block
-                                        onClick={() => nativeApp()?.payUpi(checkLink(checking), `CHECK-${Date.now()}`)}
+                                        onClick={() => nativeApp()?.payUpi(checkLink(checking, checkRef), checkRef)}
                                     >
                                         <Smartphone /> {t("openApp")}
                                     </Button>
                                 ) : (
-                                    <Button variant="primary" size="lg" block render={<a href={checkLink(checking)} />}>
+                                    <Button variant="primary" size="lg" block render={<a href={checkLink(checking, checkRef)} />}>
                                         <Smartphone /> {t("openApp")}
                                     </Button>
                                 ))}
                             {!mobile && (
                                 <div className="mx-auto w-fit rounded-lg bg-white p-3">
-                                    <QRCode value={checkLink(checking)} size={180} aria-label={t("verifyTitle")} />
+                                    <QRCode value={checkLink(checking, checkRef)} size={180} aria-label={t("verifyTitle")} />
                                 </div>
+                            )}
+                            {appResult && (
+                                <Note pigment={RESULT_PIGMENT[appResult.status]}>
+                                    {t(`result.${RESULT_KEY[appResult.status]}`)}
+                                </Note>
                             )}
                             <p className="text-[13px] leading-relaxed text-ink-muted">{t("verifyAsk")}</p>
                         </div>
                         <DialogFooter className="mt-2 flex-col gap-2 sm:flex-row">
-                            <Button variant="ghost" onClick={() => setChecking(null)} disabled={recording}>
+                            <Button variant="ghost" onClick={() => endCheck()} disabled={recording}>
                                 {t("cancel")}
                             </Button>
                             <Button variant="outline" onClick={() => answer(false)} disabled={recording}>
