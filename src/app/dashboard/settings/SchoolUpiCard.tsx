@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
 import QRCode from "react-qr-code";
-import { BadgeCheck, IndianRupee, Loader2, Smartphone } from "lucide-react";
+import { AlertTriangle, BadgeCheck, IndianRupee, Loader2, Smartphone } from "lucide-react";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { READ_ONLY_TITLE } from "@/lib/support-session";
@@ -57,6 +57,9 @@ const RESULT_KEY = {
     UNKNOWN: "unknown",
 } as const;
 
+/** Seconds the warning holds "Continue" back, so it is read, not clicked through. */
+const WARN_SECONDS = 10;
+
 function newCheckRef(): string {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     const bytes = crypto.getRandomValues(new Uint8Array(8));
@@ -73,6 +76,8 @@ export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
     const [checkRef, setCheckRef] = useState("");
     const [verifiedVpa, setVerifiedVpa] = useState<string | null>(null);
     const [recording, setRecording] = useState(false);
+    const [warning, setWarning] = useState(false);
+    const [wait, setWait] = useState(0);
     const inApp = useInNativeApp();
     const appResult = useNativeUpiResult(checking ? checkRef : null);
 
@@ -124,6 +129,13 @@ export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
         };
     }, []);
 
+    // Counts the warning down; "Continue" unlocks at zero.
+    useEffect(() => {
+        if (!warning || wait <= 0) return;
+        const id = setTimeout(() => setWait((w) => w - 1), 1000);
+        return () => clearTimeout(id);
+    }, [warning, wait]);
+
     if (!saved || saved.gateway !== "DIRECT_UPI") return null;
 
     const vpaTrim = vpa.trim().toLowerCase();
@@ -134,9 +146,22 @@ export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
         bank.trim() !== (saved.upiBankName ?? "");
     const canSave = !readOnly && !busy && changed && vpaTrim !== "" && !vpaInvalid && payee.trim() !== "";
 
-    const save = async () => {
+    const vpaChanged = !!saved.upiVpa && vpaTrim !== saved.upiVpa;
+    const payeeChanged = !!saved.upiPayeeName && payee.trim() !== saved.upiPayeeName;
+
+    /** Changing where the money goes, or the name parents see, needs the warning first. */
+    const save = () => {
         if (!canSave) return;
-        if (vpaTrim !== saved.upiVpa && !confirm(t("confirmChange", { vpa: vpaTrim }))) return;
+        if (vpaChanged || payeeChanged) {
+            setWait(WARN_SECONDS);
+            setWarning(true);
+            return;
+        }
+        void commit();
+    };
+
+    const commit = async () => {
+        setWarning(false);
         setBusy(true);
         try {
             const next = await directUpi.updateSettings({
@@ -267,6 +292,57 @@ export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
                     {busy ? t("saving") : t("save")}
                 </button>
             </div>
+
+            {warning && (
+                <Dialog open onOpenChange={(open) => !open && setWarning(false)}>
+                    <DialogContent className="sm:max-w-md max-h-[92dvh] overflow-y-auto">
+                        <DialogHeader>
+                            <DialogTitle className="flex items-center gap-2">
+                                <AlertTriangle className="size-5 shrink-0 text-accent-deep" aria-hidden />
+                                {t("warnTitle")}
+                            </DialogTitle>
+                        </DialogHeader>
+                        <div className="space-y-4">
+                            <p className="text-[13.5px] leading-relaxed text-ink">{t("warnBody")}</p>
+                            <dl className="space-y-3 rounded-lg border border-line p-3 text-[13px]">
+                                {vpaChanged && (
+                                    <div className="min-w-0">
+                                        <dt className="font-semibold text-ink">{t("vpa")}</dt>
+                                        <dd className="mt-1 break-all text-ink-muted">
+                                            {t("warnFrom")}: <span className="line-through">{saved.upiVpa}</span>
+                                        </dd>
+                                        <dd className="break-all font-semibold text-ink">
+                                            {t("warnTo")}: {vpaTrim}
+                                        </dd>
+                                    </div>
+                                )}
+                                {payeeChanged && (
+                                    <div className="min-w-0">
+                                        <dt className="font-semibold text-ink">{t("payee")}</dt>
+                                        <dd className="mt-1 break-words text-ink-muted">
+                                            {t("warnFrom")}: <span className="line-through">{saved.upiPayeeName}</span>
+                                        </dd>
+                                        <dd className="break-words font-semibold text-ink">
+                                            {t("warnTo")}: {payee.trim()}
+                                        </dd>
+                                    </div>
+                                )}
+                            </dl>
+                            {vpaChanged && verifiedVpa !== vpaTrim && (
+                                <Note pigment="attn">{t("warnNotVerified")}</Note>
+                            )}
+                        </div>
+                        <DialogFooter className="mt-2 flex-col gap-2 sm:flex-row">
+                            <Button variant="ghost" onClick={() => setWarning(false)}>
+                                {t("cancel")}
+                            </Button>
+                            <Button variant="primary" onClick={() => void commit()} disabled={wait > 0 || busy}>
+                                {wait > 0 ? t("warnWait", { seconds: wait }) : t("warnContinue")}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            )}
 
             {checking && (
                 <Dialog open onOpenChange={(open) => !open && !recording && endCheck()}>
