@@ -1,161 +1,74 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
-import { X, Download, Share } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { X, Share } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useSchoolInfo } from "@/lib/useSchoolInfo";
 
-interface BeforeInstallPromptEvent extends Event {
-    prompt: () => Promise<void>;
-    userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+const DISMISSED_KEY = 'pwa-banner-dismissed';
+const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
+
+/** iPhone and iPad, including iPadOS, which reports itself as a Mac. */
+function isIOSDevice(): boolean {
+    const ua = navigator.userAgent;
+    return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }
 
+/** Inside our school or crew Android app (a WebView with its own bridge). */
+function inOurApp(): boolean {
+    const w = window as unknown as { ColegiosApp?: unknown; ColegiosCrew?: unknown };
+    return !!(w.ColegiosApp || w.ColegiosCrew) || /ColegiosApp\/|; wv\)/.test(navigator.userAgent);
+}
+
+/**
+ * "Add to Home Screen" for iPhone and iPad only: we have no iOS app, so the
+ * PWA is how they get one, and Safari has no install prompt of its own.
+ *
+ * Android has the Colegios app on Google Play, so the portal does not push
+ * the PWA there: Chrome's own install pop-up is held back too. Anyone who
+ * still wants the PWA can use Chrome's menu → "Add to Home screen" /
+ * "Install app". Desktop browsers keep their address-bar install icon.
+ */
 export default function PWAInstallBanner() {
     const t = useTranslations('ui');
-    const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
     const [showBanner, setShowBanner] = useState(false);
-    const [showMiniButton, setShowMiniButton] = useState(false);
-    const [isIOS, setIsIOS] = useState(false);
-    const [isEdgeFallback, setIsEdgeFallback] = useState(false);
-    const [isInstalled, setIsInstalled] = useState(false);
 
     // What the user is installing is *their school's* app, so the name comes
     // from the resolved tenant rather than a build-time env var.
     const schoolName = useSchoolInfo()?.name || t('pwa.fallbackName');
 
-    // Ref so async callbacks always see the live "prompt received" state without stale closures
-    const installPromptReceived = useRef(false);
-
     useEffect(() => {
-        // Suppress banner on desktop/laptop — the browser URL bar install icon is sufficient there
-        if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-            return;
+        if (window.matchMedia('(display-mode: standalone)').matches || inOurApp()) return;
+
+        if (!isIOSDevice()) {
+            // Keep Chrome's install mini-bar from appearing on Android phones; the
+            // menu entry stays. Desktop is left alone (the event there only feeds
+            // the address-bar icon, which preventDefault does not hide anyway).
+            if (!/Android/.test(navigator.userAgent)) return;
+            const hold = (e: Event) => e.preventDefault();
+            window.addEventListener('beforeinstallprompt', hold);
+            return () => window.removeEventListener('beforeinstallprompt', hold);
         }
 
-        // Skip if already installed as PWA
-        if (window.matchMedia('(display-mode: standalone)').matches) {
-            setIsInstalled(true);
-            return;
+        let dismissedAt = 0;
+        try {
+            dismissedAt = parseInt(localStorage.getItem(DISMISSED_KEY) ?? '0', 10) || 0;
+        } catch {
+            // Storage unavailable (private mode): show it.
         }
-
-        // ── Dismissal check FIRST, before any timeout is scheduled ──────────────
-        // This prevents the async setTimeout from overriding a prior dismissal.
-        const dismissed = localStorage.getItem('pwa-banner-dismissed');
-        const sevenDays = 7 * 24 * 60 * 60 * 1000;
-        const recentlyDismissed = !!dismissed && (Date.now() - parseInt(dismissed, 10) < sevenDays);
-
-        const isIOSDevice =
-            /iPad|iPhone|iPod/.test(navigator.userAgent) &&
-            !(window as unknown as { MSStream: unknown }).MSStream;
-        setIsIOS(isIOSDevice);
-
-        // iOS: no beforeinstallprompt — show static "Add to Home Screen" instructions
-        if (isIOSDevice) {
-            if (!recentlyDismissed) {
-                setTimeout(() => setShowBanner(true), 3000);
-            }
-            return; // no further event handlers needed for iOS
-        }
-
-        // ── beforeinstallprompt handler (Chrome, Edge, Samsung Internet, Firefox) ──
-        const handleBeforeInstallPrompt = (e: Event) => {
-            e.preventDefault();
-            installPromptReceived.current = true;
-            // Clear the Edge fallback timer if it hasn't fired yet
-            if (edgeTimeoutId) clearTimeout(edgeTimeoutId);
-            setInstallPrompt(e as BeforeInstallPromptEvent);
-            if (!recentlyDismissed) {
-                setTimeout(() => setShowBanner(true), 3000);
-            } else {
-                // Banner suppressed by recent dismissal, but keep prompt for mini-button
-                setShowMiniButton(true);
-            }
-        };
-
-        window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-
-        // ── Edge / other Chromium-based browser fallback ─────────────────────────
-        //
-        // Edge on Android uses stricter engagement heuristics than Chrome and may
-        // never fire beforeinstallprompt on a first visit. After 5 seconds, if the
-        // event still hasn't arrived, we show manual install instructions specific
-        // to the detected browser so the user is never left without guidance.
-        let edgeTimeoutId: ReturnType<typeof setTimeout> | null = null;
-
-        if (!recentlyDismissed) {
-            const ua = navigator.userAgent;
-            const isEdge = /Edg\//.test(ua);
-            // Samsung Internet, Firefox for Android, etc. also may not fire the event
-            const isOtherBrowser = !isEdge && !/Chrome\//.test(ua);
-
-            if (isEdge || isOtherBrowser) {
-                edgeTimeoutId = setTimeout(() => {
-                    if (!installPromptReceived.current) {
-                        setIsEdgeFallback(true);
-                        setShowBanner(true);
-                    }
-                }, 5000);
-            }
-        }
-
-        return () => {
-            window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-            if (edgeTimeoutId) clearTimeout(edgeTimeoutId);
-        };
+        if (Date.now() - dismissedAt < SEVEN_DAYS) return;
+        const id = setTimeout(() => setShowBanner(true), 3000);
+        return () => clearTimeout(id);
     }, []);
-
-    const handleInstallClick = async () => {
-        if (!installPrompt) return;
-        await installPrompt.prompt();
-        const { outcome } = await installPrompt.userChoice;
-        if (outcome === 'accepted') {
-            setShowBanner(false);
-            setShowMiniButton(false);
-            setInstallPrompt(null);
-        }
-    };
 
     const handleDismiss = () => {
         setShowBanner(false);
-        localStorage.setItem('pwa-banner-dismissed', Date.now().toString());
-        // If a native install prompt is still available, surface a persistent mini-button
-        // so the user can still install later without having to know about the address-bar icon.
-        if (installPrompt) {
-            setShowMiniButton(true);
+        try {
+            localStorage.setItem(DISMISSED_KEY, Date.now().toString());
+        } catch {
+            // Nothing to remember it in: it comes back next visit.
         }
     };
-
-    if (isInstalled) return null;
-
-    // ── Mini install button — shown after the main banner is dismissed ──────────
-    if (!showBanner && showMiniButton && installPrompt) {
-        return (
-            <button
-                onClick={handleInstallClick}
-                title={t('pwa.installName', { name: schoolName })}
-                style={{
-                    position: 'fixed',
-                    bottom: '1.25rem',
-                    right: '1.25rem',
-                    zIndex: 9999,
-                    width: '48px',
-                    height: '48px',
-                    borderRadius: '50%',
-                    background: 'linear-gradient(135deg, #1e3a5f 0%, #2d5a8e 100%)',
-                    border: 'none',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    boxShadow: '0 4px 16px rgba(30, 58, 95, 0.45)',
-                    color: 'white',
-                }}
-                aria-label={t('pwa.installName', { name: schoolName })}
-            >
-                <Download size={20} />
-            </button>
-        );
-    }
 
     if (!showBanner) return null;
 
@@ -163,7 +76,7 @@ export default function PWAInstallBanner() {
         <div
             style={{
                 position: 'fixed',
-                bottom: '1rem',
+                bottom: 'calc(1rem + env(safe-area-inset-bottom))',
                 left: '50%',
                 transform: 'translateX(-50%)',
                 zIndex: 9999,
@@ -187,63 +100,23 @@ export default function PWAInstallBanner() {
         }
       `}</style>
 
-            {/* App Icon */}
             <img
                 src={'/colegios/pwa-logo.png'}
                 alt={schoolName}
                 style={{ width: '48px', height: '48px', borderRadius: '12px', flexShrink: 0 }}
             />
 
-            {/* Text */}
             <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ margin: 0, fontWeight: 700, fontSize: '14px', lineHeight: 1.3 }}>
                     {t('pwa.installName', { name: schoolName })}
                 </p>
-                {isIOS ? (
-                    <p style={{ margin: '4px 0 0', fontSize: '12px', opacity: 0.85, lineHeight: 1.4 }}>
-                        {t.rich('pwa.iosHint', {
-                            share: () => <Share size={12} style={{ display: 'inline', verticalAlign: 'middle' }} />,
-                        })}
-                    </p>
-                ) : isEdgeFallback ? (
-                    <p style={{ margin: '4px 0 0', fontSize: '12px', opacity: 0.85, lineHeight: 1.4 }}>
-                        {t.rich('pwa.menuHint', {
-                            b: (c) => <span style={{ fontWeight: 700 }}>{c}</span>,
-                        })}
-                    </p>
-                ) : (
-                    <p style={{ margin: '4px 0 0', fontSize: '12px', opacity: 0.85 }}>
-                        {t('pwa.benefit')}
-                    </p>
-                )}
+                <p style={{ margin: '4px 0 0', fontSize: '12px', opacity: 0.85, lineHeight: 1.4 }}>
+                    {t.rich('pwa.iosHint', {
+                        share: () => <Share size={12} style={{ display: 'inline', verticalAlign: 'middle' }} />,
+                    })}
+                </p>
             </div>
 
-            {/* Install button (only on non-iOS where we have the prompt) */}
-            {!isIOS && installPrompt && (
-                <button
-                    onClick={handleInstallClick}
-                    style={{
-                        background: 'white',
-                        color: '#1e3a5f',
-                        border: 'none',
-                        borderRadius: '8px',
-                        padding: '8px 12px',
-                        fontSize: '13px',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        flexShrink: 0,
-                        whiteSpace: 'nowrap',
-                    }}
-                >
-                    <Download size={14} />
-                    {t('pwa.install')}
-                </button>
-            )}
-
-            {/* Dismiss */}
             <button
                 onClick={handleDismiss}
                 style={{

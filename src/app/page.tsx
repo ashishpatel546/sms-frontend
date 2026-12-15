@@ -8,6 +8,7 @@ import { getSchoolSlug } from "@/lib/env";
 import { setTokens, getDashboardRoute, getUser, markMustChangePasswordFlow } from "@/lib/auth";
 import { formatMobileInput, isValidMobile } from "@/lib/mobile";
 import SplashScreen from "@/components/SplashScreen";
+import { nativeApp } from "@/lib/native-app";
 import { GetNativeAppLink, NativeAppSchoolBar } from "@/components/GetNativeApp";
 import { BorderBeam } from "@/components/ui/BorderBeam";
 import { LanguagePicker } from "@/components/ui/LanguagePicker";
@@ -64,7 +65,11 @@ export default function LoginPage() {
   // Already signed in (staff or parent): keep the login form hidden, let the
   // splash play in full, and hand off straight to the right dashboard when it
   // ends — the sign-in screen is never seen.
+  //
+  // Inside the school app the splash is skipped: the app has its own launch
+  // screen, and opening the app should land on the dashboard at once.
   useEffect(() => {
+    const inApp = nativeApp() !== null;
     const user = getUser();
     if (user) {
       if (user.mustChangePassword) {
@@ -73,8 +78,10 @@ export default function LoginPage() {
       } else {
         pendingRouteRef.current = getDashboardRoute(user.role);
       }
+      if (inApp) router.replace(pendingRouteRef.current);
     } else {
       setIsCheckingAuth(false);
+      if (inApp) setShowSplash(false);
     }
   }, [router]);
 

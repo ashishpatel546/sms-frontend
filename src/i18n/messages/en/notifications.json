@@ -4,6 +4,7 @@
     "newCount": "{count} New",
     "enabling": "Enabling...",
     "enableDesktop": "Enable Desktop Notifications",
+    "enableApp": "Turn on notifications",
     "loadFailed": "Failed to load notifications",
     "empty": "No notifications right now",
     "dateAtTime": "{date} at {time}"

@@ -4,6 +4,7 @@
     "newCount": "{count}টি নতুন",
     "enabling": "চালু হচ্ছে...",
     "enableDesktop": "ডেস্কটপ নোটিফিকেশন চালু করুন",
+    "enableApp": "নোটিফিকেশন চালু করুন",
     "loadFailed": "নোটিফিকেশন লোড করা যায়নি",
     "empty": "এই মুহূর্তে কোনো নোটিফিকেশন নেই",
     "dateAtTime": "{date}, {time}"

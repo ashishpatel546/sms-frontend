@@ -4,6 +4,7 @@
     "newCount": "{count} नई",
     "enabling": "चालू हो रहा है...",
     "enableDesktop": "डेस्कटॉप सूचनाएँ चालू करें",
+    "enableApp": "सूचनाएँ चालू करें",
     "loadFailed": "सूचनाएँ लोड नहीं हो सकीं",
     "empty": "अभी कोई सूचना नहीं है",
     "dateAtTime": "{date}, {time}"

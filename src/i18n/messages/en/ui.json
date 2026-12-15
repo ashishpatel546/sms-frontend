@@ -59,9 +59,6 @@
     "fallbackName": "School Management System",
     "installName": "Install {name}",
     "iosHint": "Tap <share></share> then “Add to Home Screen”",
-    "menuHint": "Tap <b>⋯</b> menu → “Add to phone” to install",
-    "benefit": "Install app for quick access, offline support",
-    "install": "Install",
     "dismissAria": "Dismiss install banner"
   },
   "manifest": {

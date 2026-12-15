@@ -59,9 +59,6 @@
     "fallbackName": "स्कूल प्रबंधन प्रणाली",
     "installName": "{name} इंस्टॉल करें",
     "iosHint": "<share></share> पर टैप करें, फिर “Add to Home Screen” चुनें",
-    "menuHint": "<b>⋯</b> मेन्यू → “Add to phone” पर टैप करके इंस्टॉल करें",
-    "benefit": "जल्दी खोलने और ऑफ़लाइन इस्तेमाल के लिए ऐप इंस्टॉल करें",
-    "install": "इंस्टॉल करें",
     "dismissAria": "इंस्टॉल बैनर बंद करें"
   },
   "manifest": {
