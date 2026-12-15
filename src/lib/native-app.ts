@@ -49,6 +49,8 @@ interface NativeBridge {
   payUpi(link: string, ref: string): void;
   /** Asks for a kept result of an earlier payment of this claim. */
   upiResult(ref: string): void;
+  /** Shares a data:/blob: file through Android's share sheet (absent before 1.2.4). */
+  shareFile?(href: string, name: string, text: string): void;
   /** Looks for a newer build and offers it (absent in builds before 1.0.1). */
   checkUpdate?(): void;
 }
