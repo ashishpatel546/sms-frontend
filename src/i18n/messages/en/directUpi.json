@@ -7,8 +7,8 @@
     "amount": "Amount",
     "ref": "Payment ref",
     "stepScan": "Scan this QR code with any UPI app (GPay, PhonePe, Paytm, BHIM), or pay to the UPI ID above. The amount is in the QR.",
-    "stepSaveQr": "Save the QR, then in your UPI app tap Scan and pick it from your gallery. Or copy the UPI ID and amount and pay to them in any UPI app.",
-    "stepUtr": "After paying, add the 12-digit UTR: upload a screenshot of the payment, scan the success screen with the camera, or type it.",
+    "stepSaveQr": "Copy the UPI ID and amount, and pay to them in any UPI app. Or tap Share QR to send the QR to someone who will pay for you, e.g. on WhatsApp. Save QR lets you pick it from your gallery in the UPI app, but some apps allow only up to ₹2,000 that way.",
+    "stepUtr": "After paying, add the 12-digit UTR: upload a screenshot of the success screen (yours, or the one sent to you), scan it with the camera, or type it.",
     "utrLabel": "UTR (UPI reference number)",
     "utrPlaceholder": "12 digits, e.g. 432112345678",
     "utrHelp": "Open this payment in your UPI app. Look for \"UPI Ref No.\" or \"UTR\": it is a 12-digit number.",
@@ -30,7 +30,11 @@
     "copyVpa": "Copy UPI ID",
     "copyAmount": "Copy amount",
     "copied": "Copied",
-    "saveFailed": "Could not save the QR. Take a screenshot of it instead."
+    "saveFailed": "Could not save the QR. Take a screenshot of it instead.",
+    "shareQr": "Share QR",
+    "preparing": "Preparing…",
+    "shareText": "Please pay {amount} to {name} ({vpa}) by scanning this QR in any UPI app. Ref {ref}. After paying, send me a screenshot of the success screen.",
+    "sharedAsSave": "Sharing is not available here, so the QR was saved. Send the picture from your gallery or downloads."
   },
   "utrScan": {
     "upload": "Upload screenshot",

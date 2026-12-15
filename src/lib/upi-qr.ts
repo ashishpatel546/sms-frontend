@@ -1,12 +1,14 @@
 import QRCode from 'qrcode';
+import { nativeApp } from '@/lib/native-app';
 
 /**
- * A payment QR as a picture the parent saves, then picks from the gallery
- * in their UPI app (Scan → gallery). Paying by a scanned QR works with
- * every bank's UPI ID, whereas a UPI app opened by another app ("intent")
- * is refused for many merchant IDs (IDFC, 2026-12-15) and for personal
- * ones. The picture carries who and how much under the code, so it still
- * makes sense in the gallery later.
+ * A payment QR as a picture: shared with someone who pays for the parent
+ * (WhatsApp, …), or saved and picked from the gallery in the UPI app (Scan →
+ * gallery; some UPI apps allow only up to ₹2,000 that way). Paying by a
+ * scanned QR works with every bank's UPI ID, whereas a UPI app opened by
+ * another app ("intent") is refused for many merchant IDs (IDFC,
+ * 2026-12-15) and for personal ones. The picture carries who and how much
+ * under the code, so it still makes sense later.
  */
 export async function upiQrPng(p: {
     link: string;
@@ -60,6 +62,35 @@ export function saveDataUrl(dataUrl: string, fileName: string): void {
     document.body.appendChild(a);
     a.click();
     a.remove();
+}
+
+/**
+ * Shares the QR picture with a message, e.g. to a relative on WhatsApp who
+ * pays for the parent and sends back the success screenshot. Inside our
+ * Android app (1.2.4+) through Android's share sheet; in a browser through
+ * the Web Share API. 'unsupported' when neither can share a file (older
+ * app, most desktops): the caller saves it instead.
+ */
+export async function shareImage(
+    dataUrl: string,
+    fileName: string,
+    text: string,
+): Promise<'shared' | 'cancelled' | 'unsupported'> {
+    const app = nativeApp();
+    if (app) {
+        if (!app.shareFile) return 'unsupported';
+        app.shareFile(dataUrl, fileName, text);
+        return 'shared';
+    }
+    try {
+        const blob = await (await fetch(dataUrl)).blob();
+        const file = new File([blob], fileName, { type: blob.type || 'image/png' });
+        if (!navigator.canShare?.({ files: [file] })) return 'unsupported';
+        await navigator.share({ files: [file], text });
+        return 'shared';
+    } catch (e) {
+        return e instanceof DOMException && e.name === 'AbortError' ? 'cancelled' : 'unsupported';
+    }
 }
 
 /** Copies text; false when the browser blocks the clipboard. */
