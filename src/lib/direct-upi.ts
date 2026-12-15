@@ -12,6 +12,14 @@ export type UpiClaimStatus =
     | "CANCELLED"
     | "EXPIRED";
 
+/** The school's UPI account, as its super admin sees it in Settings. */
+export interface UpiAccountSettings {
+    gateway: "RAZORPAY" | "DIRECT_UPI";
+    upiVpa: string | null;
+    upiPayeeName: string | null;
+    upiBankName: string | null;
+}
+
 export interface GatewayConfig {
     gateway: "RAZORPAY" | "DIRECT_UPI";
     directUpiReady: boolean;
@@ -140,6 +148,9 @@ const post = (body?: unknown): RequestInit => ({
 
 export const directUpi = {
     config: () => call<GatewayConfig>("/fees/upi/config"),
+    settings: () => call<UpiAccountSettings>("/fees/upi/settings"),
+    updateSettings: (body: { upiVpa: string; upiPayeeName: string; upiBankName: string }) =>
+        call<UpiAccountSettings>("/fees/upi/settings", { method: "PATCH", body: JSON.stringify(body) }),
     createClaim: (studentId: number, academicYear: string, feeMonths: string[]) =>
         call<ParentClaim>("/fees/upi/claims", post({ studentId, academicYear, feeMonths })),
     submitUtr: (id: number, utr: string, payerNote?: string) =>

@@ -132,5 +132,21 @@
     "deleteConfirm": "Are you sure you want to delete this holiday? This will also remove the holiday status from student attendance records for those dates.",
     "deleted": "Holiday deleted",
     "deleteFailed": "Failed to delete holiday"
+  },
+  "upi": {
+    "title": "School UPI account",
+    "description": "Parents' Direct UPI fee payments go straight to this UPI ID. Use the UPI ID from the QR your bank issued to the school.",
+    "vpa": "UPI ID",
+    "vpaHint": "Exactly as on the school's bank-issued QR.",
+    "vpaInvalid": "Not a valid UPI ID (name@bank).",
+    "payee": "Payee name",
+    "payeeHint": "Shown to parents and in their UPI app.",
+    "bank": "Bank (optional)",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "School UPI account updated",
+    "saveFailed": "Could not save the UPI account",
+    "confirmChange": "Parents' payments will go to {vpa} from now on. Payments already started stay with the old UPI ID. All fee staff will be told about the change. Continue?",
+    "note": "Every change is recorded in the activity log, and fee staff are notified when the UPI ID changes."
   }
 }
