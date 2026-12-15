@@ -422,6 +422,17 @@ export default function StaffAttendancePage() {
   const [resolveForm, setResolveForm] = useState({ checkOutDate: "", checkOutTime: "17:00", reason: "FORGOT", hrNote: "", status: "PRESENT" });
   const [resolving, setResolving] = useState(false);
 
+  // On a phone the long note above pushes these panels below the fold, so a
+  // tap on their button seemed to do nothing: bring the panel into view.
+  const pendingPanelRef = useRef<HTMLDivElement | null>(null);
+  const bioPanelRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (showPendingCheckouts) pendingPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [showPendingCheckouts]);
+  useEffect(() => {
+    if (showBiometrics) bioPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [showBiometrics]);
+
   // Attendance settings (thresholds + late cutoff) — HR_ADMIN+ only
   const [showSettings, setShowSettings] = useState(false);
   const [settingsForm, setSettingsForm] = useState<AttendanceSettings>(DEFAULT_ATTENDANCE_SETTINGS);
@@ -920,7 +931,7 @@ export default function StaffAttendancePage() {
 
       {/* Biometric management panel */}
       {showBiometrics && rbac.canManageHR && (
-        <div className="border border-indigo-200 rounded-xl overflow-hidden">
+        <div ref={bioPanelRef} className="scroll-mt-20 border border-indigo-200 rounded-xl overflow-hidden">
           <div className="bg-indigo-50 px-5 py-3 flex items-center justify-between">
             <p className="text-sm font-semibold text-indigo-900">{ts("bioTitle")}</p>
             <button onClick={() => setShowBiometrics(false)} className="text-indigo-400 hover:text-indigo-700 text-xs">{tc("action.close")} ✕</button>
@@ -996,7 +1007,7 @@ export default function StaffAttendancePage() {
       )}
       {/* Pending checkouts panel */}
       {showPendingCheckouts && rbac.canManageHR && (
-        <div className="border border-orange-200 rounded-xl overflow-hidden">
+        <div ref={pendingPanelRef} className="scroll-mt-20 border border-orange-200 rounded-xl overflow-hidden">
           <div className="bg-orange-50 px-5 py-3 flex items-center justify-between">
             <p className="text-sm font-semibold text-orange-900">
               {ts("pendingCheckouts")}{pendingCheckoutsList.length > 0 ? ` (${pendingCheckoutsList.length})` : ""}

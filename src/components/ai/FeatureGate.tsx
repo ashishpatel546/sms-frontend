@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { Lock, ArrowUpCircle, Sparkles, RefreshCw, WifiOff } from "lucide-react";
 import { useAiAccess } from "@/lib/ai-access";
+import { useInNativeApp } from "@/lib/native-app";
 import { INTL_LOCALE, type Locale } from "@/i18n/config";
 
 /** Features with a translated name (planGate.feature.*). */
@@ -41,6 +42,8 @@ interface Props {
 export function FeatureGate({ feature, children, onUpgradeClick }: Props) {
   const access = useAiAccess();
   const t = useTranslations("ai.planGate");
+  // Google Play: no buying, and no pointing to buying, inside the Android app.
+  const inApp = useInNativeApp();
   const locale = useLocale() as Locale;
   const featureName = (f: string) => (isFeatureKey(f) ? t(`feature.${f}`) : f.replace(/_/g, " "));
 
@@ -125,11 +128,11 @@ export function FeatureGate({ feature, children, onUpgradeClick }: Props) {
         <h2 className="text-xl font-bold text-ink">{featureLabel}</h2>
         {noActivePlan ? (
           <p className="text-sm text-ink-muted leading-relaxed max-w-sm">
-            {t("noPlan")}
+            {inApp ? t("noPlanApp") : t("noPlan")}
           </p>
         ) : (
           <p className="text-sm text-ink-muted leading-relaxed max-w-sm">
-            {t.rich("planMissing", {
+            {t.rich(inApp ? "planMissingApp" : "planMissing", {
               plan: access.planDisplayName,
               b: (c) => <span className="font-semibold text-ink">{c}</span>,
             })}
@@ -139,7 +142,7 @@ export function FeatureGate({ feature, children, onUpgradeClick }: Props) {
 
       {/* CTA */}
       <div className="flex flex-wrap items-center justify-center gap-3">
-        {onUpgradeClick ? (
+        {inApp ? null : onUpgradeClick ? (
           <button
             onClick={onUpgradeClick}
             className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-violet-600 text-white text-sm font-semibold hover:bg-violet-700 transition-colors shadow-sm"
@@ -183,7 +186,7 @@ export function FeatureGate({ feature, children, onUpgradeClick }: Props) {
         <div className="absolute inset-0 flex items-center justify-center z-20">
           <div className="flex items-center gap-2 bg-white dark:bg-slate-800 shadow-lg rounded-xl px-4 py-2.5 text-sm font-semibold text-ink border border-slate-100 dark:border-white/10">
             <Sparkles className="w-4 h-4 text-violet-500" />
-            {t("upgradeToUnlock")}
+            {inApp ? t("lockedApp") : t("upgradeToUnlock")}
           </div>
         </div>
       </div>

@@ -104,7 +104,10 @@
     "viewPlans": "View Plans",
     "upgradePlan": "Upgrade Plan",
     "refreshStatus": "Refresh status",
-    "upgradeToUnlock": "Upgrade to unlock"
+    "upgradeToUnlock": "Upgrade to unlock",
+    "noPlanApp": "AI tools are not active for your account.",
+    "planMissingApp": "Your current <b>{plan}</b> plan doesn't include this feature.",
+    "lockedApp": "Not included in your plan"
   },
   "lessonPlan": {
     "title": "Lesson Plan Generator",
@@ -321,7 +324,9 @@
         "order": "Could not create payment order.",
         "verify": "Payment verification failed.",
         "payment": "Payment failed."
-      }
+      },
+      "expiredBodyApp": "AI features are paused. Unused credits have expired.",
+      "noPlanBodyApp": "You're using the limited free features."
     }
   }
 }

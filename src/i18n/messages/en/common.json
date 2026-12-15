@@ -124,6 +124,7 @@
   "helper": {
     "geoUnsupported": "This browser cannot provide a location. Try Chrome or Safari.",
     "geoPermissionDenied": "Location permission is blocked. Allow location for this site in your browser settings, then try again.",
+    "geoPermissionDeniedApp": "Location is turned off for this app. Open the phone's Settings → Apps → Colegios → Permissions, allow Location, then try again.",
     "geoUnavailable": "Your device could not determine a location. Turn on Location/GPS in your phone settings and try again.",
     "geoTimeout": "Could not get a location in time. Step outdoors, make sure GPS is on, and try again.",
     "geoTooCoarse": "Your location is only accurate to {accuracy}, which usually means GPS is off and your phone is guessing from the network. Turn on Location/GPS, step outside if you are indoors, and try again.",

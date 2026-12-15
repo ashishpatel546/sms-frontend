@@ -7,6 +7,7 @@ import { INTL_LOCALE, type Locale } from "@/i18n/config";
 import { authFetch, getUser, getToken } from "@/lib/auth";
 import { API_BASE_URL, fetcher } from "@/lib/api";
 import { getEnv } from "@/lib/env";
+import { nativeApp, useNativeAppStatus } from "@/lib/native-app";
 
 interface AppNotification {
   id: string;
@@ -108,8 +109,15 @@ export function NotificationBell({ variant = 'light' }: { variant?: 'light' | 'd
     setPollInterval(baseInterval + jitter);
     if (typeof window !== 'undefined' && 'Notification' in window) {
       setPushStatus(Notification.permission);
+    } else {
+      // An Android WebView (our apps) has no web push; the school app asks below.
+      setPushStatus('unsupported');
     }
   }, []);
+
+  // Inside the school app: notifications are the app's permission.
+  const appStatus = useNativeAppStatus();
+  const appNotificationsOff = appStatus !== null && !appStatus.notifications;
 
   const enablePushTarget = async () => {
     setIsSubscribing(true);
@@ -269,6 +277,14 @@ export function NotificationBell({ variant = 'light' }: { variant?: 'light' | 'd
                 </span>
               )}
             </div>
+            {appNotificationsOff && (
+              <button
+                onClick={() => nativeApp()?.enablePush()}
+                className="w-full text-xs font-medium bg-blue-50 text-blue-600 hover:bg-blue-100 py-1.5 rounded-md transition-colors flex items-center justify-center gap-1.5"
+              >
+                {t("bell.enableApp")}
+              </button>
+            )}
             {pushStatus === 'default' && (
               <button 
                 onClick={enablePushTarget}

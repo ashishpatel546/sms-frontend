@@ -104,7 +104,7 @@ export function fixErrorMessage(error: GeolocationFixError): HelperMessage {
     case "UNSUPPORTED":
       return { key: "geoUnsupported" };
     case "PERMISSION_DENIED":
-      return { key: "geoPermissionDenied" };
+      return { key: inAndroidApp() ? "geoPermissionDeniedApp" : "geoPermissionDenied" };
     case "POSITION_UNAVAILABLE":
       return { key: "geoUnavailable" };
     case "TIMEOUT":
@@ -112,6 +112,13 @@ export function fixErrorMessage(error: GeolocationFixError): HelperMessage {
     case "TOO_COARSE":
       return { key: "geoTooCoarse", values: { accuracy: describeAccuracy(error.accuracy ?? 0) } };
   }
+}
+
+/** Inside our school or crew Android app, where location is an app permission, not a site one. */
+function inAndroidApp(): boolean {
+  if (typeof window === "undefined") return false;
+  const w = window as unknown as { ColegiosApp?: unknown; ColegiosCrew?: unknown };
+  return !!(w.ColegiosApp || w.ColegiosCrew);
 }
 
 /** Maps the browser's positional error codes onto ours. */
