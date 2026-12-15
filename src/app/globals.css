@@ -1532,6 +1532,36 @@
   }
 }
 
+/* A light bar sweeping down a picture while its text is being read. */
+@keyframes scan-sweep {
+  from {
+    top: 0;
+  }
+  to {
+    top: calc(100% - 2px);
+  }
+}
+
+@layer components {
+  .scan-sweep {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2px;
+    border-radius: 9999px;
+    background: var(--color-accent-success, #22c55e);
+    box-shadow: 0 0 12px 2px color-mix(in srgb, var(--color-accent-success, #22c55e) 60%, transparent);
+    animation: scan-sweep 1.6s ease-in-out infinite alternate;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-sweep {
+    animation: none;
+    top: 50%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stamp,
   .stamp-halo {
