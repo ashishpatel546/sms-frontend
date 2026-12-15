@@ -161,6 +161,14 @@
     "checkedWrong": "Wrong name: check the UPI ID before saving",
     "checkFailed": "Could not record the check",
     "verified": "Name confirmed",
-    "cancel": "Close"
+    "cancel": "Close",
+    "result": {
+      "success": "Back from your UPI app: the ₹1 went through. Check that it shows in the school's bank account.",
+      "pending": "Back from your UPI app: the ₹1 is still processing.",
+      "failed": "Back from your UPI app: the ₹1 did not go through. That is fine if you only wanted to see the name.",
+      "cancelled": "Back from your UPI app without paying. That is fine if you only wanted to see the name.",
+      "noApp": "No UPI app was found on this phone. Install GPay, PhonePe, Paytm or BHIM, or scan the QR code from another phone.",
+      "unknown": "Back from your UPI app. It did not say whether the ₹1 went through."
+    }
   }
 }
