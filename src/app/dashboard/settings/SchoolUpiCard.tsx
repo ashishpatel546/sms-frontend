@@ -3,15 +3,13 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
-import QRCode from "react-qr-code";
-import { AlertTriangle, BadgeCheck, IndianRupee, Loader2, Smartphone } from "lucide-react";
+import { AlertTriangle, BadgeCheck, IndianRupee, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { READ_ONLY_TITLE } from "@/lib/support-session";
-import { nativeApp, useInNativeApp, useNativeUpiResult, type NativeUpiResult } from "@/lib/native-app";
 import { Note } from "@/components/ui/Panel";
-import type { Pigment } from "@/components/ui/pigment";
 import { canOpenUpiApp, directUpi, UpiApiError, type UpiAccountSettings } from "@/lib/direct-upi";
+import UpiQrBlock from "@/components/fees/UpiQrBlock";
 
 // Same rule as sms-backend's isValidVpa (direct-upi.rules.ts).
 const VPA_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{1,255}@[a-zA-Z]{2,64}$/;
@@ -23,40 +21,23 @@ const VPA_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{1,255}@[a-zA-Z]{2,64}$/;
  * fee staff when the UPI ID moves. Renders nothing for schools on Razorpay or
  * without online fee payment.
  *
- * "Verify with ₹1" opens a ₹1 UPI payment to the typed UPI ID. The link has
- * no payee name on purpose, so the name the UPI app shows is the one the bank
- * registered. The admin's answer is activity-logged; saving does not need it.
+ * "Verify with ₹1" shows a ₹1 UPI payment QR for the typed UPI ID (scan it,
+ * or Save QR / Copy UPI ID on a phone). The link has no payee name on
+ * purpose, so the name the UPI app shows is the one the bank registered. The
+ * admin's answer is activity-logged; saving does not need it.
  */
 
 /**
  * A ₹1 payment link with no `pn`: the UPI app fills in the bank's name. The
- * Android app opens only links carrying a claim-shaped reference (`UPI` + 8,
- * sms-school-app Upi.REF), so the check puts one in the note. No `tr`: banks
- * refuse it app-to-app for counter-QR merchant IDs.
+ * reference (`UPI` + 8) in the note lets the admin find the ₹1 in the bank
+ * statement.
  */
 function checkLink(vpa: string, ref: string): string {
     return `upi://pay?pa=${encodeURIComponent(vpa).replace(/%40/g, "@")}&am=1.00&cu=INR&tn=${encodeURIComponent(`Colegios UPI check ${ref}`)}`;
 }
 
-/** A check in progress survives the page reloading while the UPI app is open. */
+/** A check in progress survives Android reloading the page while the admin is in the UPI app. */
 const CHECK_KEY = "upiCheck";
-
-const RESULT_PIGMENT: Record<NativeUpiResult["status"], Pigment> = {
-    SUCCESS: "success",
-    PENDING: "attn",
-    FAILED: "attn",
-    CANCELLED: "attn",
-    NO_APP: "danger",
-    UNKNOWN: "attn",
-};
-const RESULT_KEY = {
-    SUCCESS: "success",
-    PENDING: "pending",
-    FAILED: "failed",
-    CANCELLED: "cancelled",
-    NO_APP: "noApp",
-    UNKNOWN: "unknown",
-} as const;
 
 /** Seconds the warning holds "Continue" back, so it is read, not clicked through. */
 const WARN_SECONDS = 10;
@@ -79,8 +60,6 @@ export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
     const [recording, setRecording] = useState(false);
     const [warning, setWarning] = useState(false);
     const [wait, setWait] = useState(0);
-    const inApp = useInNativeApp();
-    const appResult = useNativeUpiResult(checking ? checkRef : null);
 
     const startCheck = (vpa: string, ref: string) => {
         setCheckRef(ref);
@@ -355,31 +334,15 @@ export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
                             <p className="text-[13.5px] leading-relaxed text-ink">
                                 {mobile ? t("verifyStepMobile", { vpa: checking }) : t("verifyStepScan", { vpa: checking })}
                             </p>
-                            {mobile &&
-                                (inApp ? (
-                                    <Button
-                                        variant="primary"
-                                        size="lg"
-                                        block
-                                        onClick={() => nativeApp()?.payUpi(checkLink(checking, checkRef), checkRef)}
-                                    >
-                                        <Smartphone /> {t("openApp")}
-                                    </Button>
-                                ) : (
-                                    <Button variant="primary" size="lg" block render={<a href={checkLink(checking, checkRef)} />}>
-                                        <Smartphone /> {t("openApp")}
-                                    </Button>
-                                ))}
-                            {!mobile && (
-                                <div className="mx-auto w-fit rounded-lg bg-white p-3">
-                                    <QRCode value={checkLink(checking, checkRef)} size={180} aria-label={t("verifyTitle")} />
-                                </div>
-                            )}
-                            {appResult && (
-                                <Note pigment={RESULT_PIGMENT[appResult.status]}>
-                                    {t(`result.${RESULT_KEY[appResult.status]}`)}
-                                </Note>
-                            )}
+                            <UpiQrBlock
+                                link={checkLink(checking, checkRef)}
+                                payeeName={payee.trim() || checking}
+                                vpa={checking}
+                                amount={1}
+                                amountText="₹1"
+                                refCode={checkRef}
+                                size={mobile ? 160 : 180}
+                            />
                             <p className="text-[13px] leading-relaxed text-ink-muted">{t("verifyAsk")}</p>
                         </div>
                         <DialogFooter className="mt-2 flex-col gap-2 sm:flex-row">
