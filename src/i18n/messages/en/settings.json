@@ -147,6 +147,20 @@
     "saved": "School UPI account updated",
     "saveFailed": "Could not save the UPI account",
     "confirmChange": "Parents' payments will go to {vpa} from now on. Payments already started stay with the old UPI ID. All fee staff will be told about the change. Continue?",
-    "note": "Every change is recorded in the activity log, and fee staff are notified when the UPI ID changes."
+    "note": "Every change is recorded in the activity log, and fee staff are notified when the UPI ID changes.",
+    "verify": "Verify with ₹1",
+    "verifyHint": "Check the name the bank has for this UPI ID before saving.",
+    "verifyTitle": "Verify the UPI ID with ₹1",
+    "verifyStepMobile": "Open your UPI app. Before you pay, it shows the account holder's name the bank has registered for {vpa}.",
+    "verifyStepScan": "Scan this with any UPI app on your phone. Before you pay, it shows the account holder's name the bank has registered for {vpa}.",
+    "openApp": "Open UPI app",
+    "verifyAsk": "Was it the school's account name? If yes, you can pay the ₹1 to also check the money arrives in the school's bank account.",
+    "nameMatched": "Yes, the name is right",
+    "nameWrong": "No, wrong name",
+    "checkedOk": "Name confirmed for {vpa}",
+    "checkedWrong": "Wrong name: check the UPI ID before saving",
+    "checkFailed": "Could not record the check",
+    "verified": "Name confirmed",
+    "cancel": "Close"
   }
 }

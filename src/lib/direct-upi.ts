@@ -151,6 +151,8 @@ export const directUpi = {
     settings: () => call<UpiAccountSettings>("/fees/upi/settings"),
     updateSettings: (body: { upiVpa: string; upiPayeeName: string; upiBankName: string }) =>
         call<UpiAccountSettings>("/fees/upi/settings", { method: "PATCH", body: JSON.stringify(body) }),
+    recordCheck: (upiVpa: string, nameMatched: boolean) =>
+        call<{ ok: true }>("/fees/upi/settings/check", post({ upiVpa, nameMatched })),
     createClaim: (studentId: number, academicYear: string, feeMonths: string[]) =>
         call<ParentClaim>("/fees/upi/claims", post({ studentId, academicYear, feeMonths })),
     submitUtr: (id: number, utr: string, payerNote?: string) =>

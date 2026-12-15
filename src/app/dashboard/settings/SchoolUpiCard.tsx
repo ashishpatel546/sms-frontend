@@ -3,9 +3,13 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import toast from "react-hot-toast";
-import { IndianRupee, Loader2 } from "lucide-react";
+import QRCode from "react-qr-code";
+import { BadgeCheck, IndianRupee, Loader2, Smartphone } from "lucide-react";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { READ_ONLY_TITLE } from "@/lib/support-session";
-import { directUpi, UpiApiError, type UpiAccountSettings } from "@/lib/direct-upi";
+import { nativeApp, useInNativeApp } from "@/lib/native-app";
+import { canOpenUpiApp, directUpi, UpiApiError, type UpiAccountSettings } from "@/lib/direct-upi";
 
 // Same rule as sms-backend's isValidVpa (direct-upi.rules.ts).
 const VPA_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{1,255}@[a-zA-Z]{2,64}$/;
@@ -16,7 +20,16 @@ const VPA_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{1,255}@[a-zA-Z]{2,64}$/;
  * is chosen in Colegio Hub). The backend audit-logs every change and tells
  * fee staff when the UPI ID moves. Renders nothing for schools on Razorpay or
  * without online fee payment.
+ *
+ * "Verify with ₹1" opens a ₹1 UPI payment to the typed UPI ID. The link has
+ * no payee name on purpose, so the name the UPI app shows is the one the bank
+ * registered. The admin's answer is activity-logged; saving does not need it.
  */
+
+/** A ₹1 payment link with no `pn`: the UPI app fills in the bank's name. */
+function checkLink(vpa: string): string {
+    return `upi://pay?pa=${encodeURIComponent(vpa)}&am=1.00&cu=INR&tn=${encodeURIComponent("Colegios UPI check")}`;
+}
 export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
     const t = useTranslations("settings.upi");
     const [saved, setSaved] = useState<UpiAccountSettings | null>(null);
@@ -24,6 +37,10 @@ export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
     const [payee, setPayee] = useState("");
     const [bank, setBank] = useState("");
     const [busy, setBusy] = useState(false);
+    const [checking, setChecking] = useState<string | null>(null);
+    const [verifiedVpa, setVerifiedVpa] = useState<string | null>(null);
+    const [recording, setRecording] = useState(false);
+    const inApp = useInNativeApp();
 
     useEffect(() => {
         let cancelled = false;
@@ -76,6 +93,29 @@ export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
         }
     };
 
+    const answer = async (nameMatched: boolean) => {
+        if (!checking) return;
+        setRecording(true);
+        try {
+            await directUpi.recordCheck(checking, nameMatched);
+            if (nameMatched) {
+                setVerifiedVpa(checking);
+                toast.success(t("checkedOk", { vpa: checking }));
+            } else {
+                setVerifiedVpa(null);
+                toast.error(t("checkedWrong"));
+            }
+            setChecking(null);
+        } catch {
+            toast.error(t("checkFailed"));
+        } finally {
+            setRecording(false);
+        }
+    };
+
+    const mobile = canOpenUpiApp();
+    const canVerify = !readOnly && !busy && vpaTrim !== "" && !vpaInvalid;
+
     const input =
         "mt-1 h-11 w-full rounded-lg border border-line bg-surface px-3 text-[14px] text-ink outline-none focus:border-brand disabled:opacity-60";
 
@@ -110,6 +150,22 @@ export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
                     <span className={`mt-1 block text-[12px] ${vpaInvalid ? "text-red-600" : "text-ink-muted"}`}>
                         {vpaInvalid ? t("vpaInvalid") : t("vpaHint")}
                     </span>
+                    {verifiedVpa === vpaTrim ? (
+                        <span className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-accent-success">
+                            <BadgeCheck className="size-4" aria-hidden /> {t("verified")}
+                        </span>
+                    ) : (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            className="mt-2"
+                            disabled={!canVerify}
+                            title={readOnly ? READ_ONLY_TITLE : t("verifyHint")}
+                            onClick={() => setChecking(vpaTrim)}
+                        >
+                            {t("verify")}
+                        </Button>
+                    )}
                 </label>
                 <label className="block min-w-0">
                     <span className="text-[12.5px] font-semibold text-ink">{t("payee")}</span>
@@ -148,6 +204,54 @@ export function SchoolUpiCard({ readOnly }: { readOnly: boolean }) {
                     {busy ? t("saving") : t("save")}
                 </button>
             </div>
+
+            {checking && (
+                <Dialog open onOpenChange={(open) => !open && !recording && setChecking(null)}>
+                    <DialogContent className="sm:max-w-md max-h-[92dvh] overflow-y-auto">
+                        <DialogHeader>
+                            <DialogTitle>{t("verifyTitle")}</DialogTitle>
+                        </DialogHeader>
+                        <div className="space-y-4">
+                            <p className="text-[13.5px] leading-relaxed text-ink">
+                                {mobile ? t("verifyStepMobile", { vpa: checking }) : t("verifyStepScan", { vpa: checking })}
+                            </p>
+                            {mobile &&
+                                (inApp ? (
+                                    <Button
+                                        variant="primary"
+                                        size="lg"
+                                        block
+                                        onClick={() => nativeApp()?.payUpi(checkLink(checking), `CHECK-${Date.now()}`)}
+                                    >
+                                        <Smartphone /> {t("openApp")}
+                                    </Button>
+                                ) : (
+                                    <Button variant="primary" size="lg" block render={<a href={checkLink(checking)} />}>
+                                        <Smartphone /> {t("openApp")}
+                                    </Button>
+                                ))}
+                            {!mobile && (
+                                <div className="mx-auto w-fit rounded-lg bg-white p-3">
+                                    <QRCode value={checkLink(checking)} size={180} aria-label={t("verifyTitle")} />
+                                </div>
+                            )}
+                            <p className="text-[13px] leading-relaxed text-ink-muted">{t("verifyAsk")}</p>
+                        </div>
+                        <DialogFooter className="mt-2 flex-col gap-2 sm:flex-row">
+                            <Button variant="ghost" onClick={() => setChecking(null)} disabled={recording}>
+                                {t("cancel")}
+                            </Button>
+                            <Button variant="outline" onClick={() => answer(false)} disabled={recording}>
+                                {t("nameWrong")}
+                            </Button>
+                            <Button variant="primary" onClick={() => answer(true)} disabled={recording}>
+                                {recording && <Loader2 className="size-4 animate-spin" aria-hidden />}
+                                {t("nameMatched")}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            )}
         </section>
     );
 }
