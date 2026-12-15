@@ -2,8 +2,11 @@
 
 import { CheckCircle2 } from 'lucide-react';
 import { useState, useEffect } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { INTL_LOCALE, type Locale } from "@/i18n/config";
 import { useFees } from "../hooks/useStudentData";
+import { Button } from "@/components/ui/button";
+import type { ParentClaim } from "@/lib/direct-upi";
 
 interface FeesBottomSheetProps {
     isOpen: boolean;
@@ -19,6 +22,10 @@ interface FeesBottomSheetProps {
     paymentEnabled: boolean;
     /** Fee keys in a UPI payment still waiting for the parent's UTR. */
     lockedKeys?: Set<string>;
+    /** UPI payments still waiting for the parent's UTR (this year). */
+    upiAwaiting?: ParentClaim[];
+    /** Reopen one: enter the UTR / pay again, or (`cancel`) cancel it. */
+    onResumeUpi?: (claim: ParentClaim, cancel?: boolean) => void;
 }
 
 export default function FeesBottomSheet({
@@ -33,9 +40,12 @@ export default function FeesBottomSheet({
     studentInfo,
     paymentEnabled,
     lockedKeys,
+    upiAwaiting = [],
+    onResumeUpi,
 }: FeesBottomSheetProps) {
     const t = useTranslations("parent");
     const tc = useTranslations("common");
+    const locale = useLocale() as Locale;
     const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
 
     // Lazy load: only fetch when the sheet is open
@@ -181,6 +191,24 @@ export default function FeesBottomSheet({
                                     </div>
                                 ) : (
                                     <>
+                                        {onResumeUpi && upiAwaiting.map((c) => (
+                                            <div key={c.id} className="rounded-xl border border-accent-edge bg-accent-tint p-3.5">
+                                                <p className="text-[13px] text-ink">
+                                                    {tu("awaitingBanner", {
+                                                        amount: c.amount.toLocaleString(INTL_LOCALE[locale]),
+                                                        time: new Date(c.expiresAt).toLocaleString(INTL_LOCALE[locale], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }),
+                                                    })}
+                                                </p>
+                                                <div className="mt-2.5 flex flex-wrap justify-end gap-2">
+                                                    <Button type="button" size="sm" variant="ghost" onClick={() => onResumeUpi(c, true)}>
+                                                        {tu("cancel")}
+                                                    </Button>
+                                                    <Button type="button" size="sm" variant="attn" onClick={() => onResumeUpi(c)}>
+                                                        {tu("enterUtr")}
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        ))}
                                         <div className="flex items-center justify-between">
                                             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-2">
                                                 {t("feesSheet.pendingDues")}
@@ -221,9 +249,18 @@ export default function FeesBottomSheet({
                                                             <div className="flex items-center justify-between gap-2">
                                                                 <span className="text-sm font-semibold text-slate-800 truncate">
                                                                     {item.label ?? item.monthKey}
-                                                                    {lockLabel(item) && (
-                                                                        <span className="ml-2 text-[10px] px-2 py-0.5 bg-accent-info-tint text-accent-info-deep rounded-full font-bold uppercase tracking-wider">{lockLabel(item)}</span>
-                                                                    )}
+                                                                    {lockLabel(item) && (() => {
+                                                                        const open = !item.pendingUpiClaim && onResumeUpi
+                                                                            ? upiAwaiting.find((c) => c.feeMonths.includes(item.key))
+                                                                            : undefined;
+                                                                        return open ? (
+                                                                            <Button type="button" size="xs" variant="attn" className="ml-2" onClick={(e) => { e.preventDefault(); onResumeUpi!(open); }}>
+                                                                                {tu("enterUtr")}
+                                                                            </Button>
+                                                                        ) : (
+                                                                            <span className="ml-2 text-[10px] px-2 py-0.5 bg-accent-info-tint text-accent-info-deep rounded-full font-bold uppercase tracking-wider">{lockLabel(item)}</span>
+                                                                        );
+                                                                    })()}
                                                                 </span>
                                                                 <span className="text-sm font-bold text-slate-900 shrink-0">
                                                                     ₹{Number(item.amount).toLocaleString()}

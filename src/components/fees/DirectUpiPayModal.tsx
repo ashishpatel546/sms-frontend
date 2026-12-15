@@ -31,6 +31,7 @@ export default function DirectUpiPayModal({
     academicYear,
     feeMonths,
     resume,
+    startWithCancel = false,
     onClose,
     onChanged,
 }: {
@@ -38,6 +39,8 @@ export default function DirectUpiPayModal({
     academicYear: string;
     feeMonths: string[];
     resume?: ParentClaim | null;
+    /** Open a resumed payment straight at "cancel it?". */
+    startWithCancel?: boolean;
     onClose: () => void;
     /** Called after the payment was created, submitted or cancelled. */
     onChanged: () => void;
@@ -50,8 +53,15 @@ export default function DirectUpiPayModal({
     const [utrTouched, setUtrTouched] = useState(false);
     const [note, setNote] = useState('');
     const [busy, setBusy] = useState(false);
+    const [confirmCancel, setConfirmCancel] = useState(startWithCancel && !!resume);
     const mobile = canOpenUpiApp();
     const started = useRef(false);
+    const cancelNote = useRef<HTMLDivElement>(null);
+
+    // "Cancel this payment" sits at the bottom; its warning is at the top.
+    useEffect(() => {
+        if (confirmCancel) cancelNote.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, [confirmCancel]);
 
     useEffect(() => {
         if (resume || started.current) return;
@@ -127,6 +137,14 @@ export default function DirectUpiPayModal({
                     </div>
                 ) : (
                     <div className="space-y-4">
+                        {confirmCancel && (
+                            <div ref={cancelNote}>
+                                <Note pigment="attn" title={t('cancelTitle')}>
+                                    {t('cancelWarn')}
+                                </Note>
+                            </div>
+                        )}
+
                         {/* Who and how much */}
                         <div className="rounded-lg border border-line bg-surface-secondary p-4">
                             <div className="text-[13px] text-ink-muted">{t('payTo', { name: claim.payeeName })}</div>
@@ -139,6 +157,7 @@ export default function DirectUpiPayModal({
                             <div className="tabular text-[12px] text-ink-muted">
                                 {t('ref')}: {claim.ref}
                             </div>
+                            <p className="mt-2 text-[12.5px] text-ink">{t('exactAmount')}</p>
                         </div>
 
                         {/* Step 1: pay */}
@@ -208,9 +227,19 @@ export default function DirectUpiPayModal({
                 )}
 
                 <DialogFooter className="mt-2 flex-col gap-2 sm:flex-row">
-                    {claim && !submitted && (
+                    {claim && !submitted && confirmCancel && (
                         <>
-                            <Button variant="ghost" onClick={cancel} disabled={busy}>
+                            <Button variant="ghost" onClick={() => setConfirmCancel(false)} disabled={busy}>
+                                {t('cancelBack')}
+                            </Button>
+                            <Button variant="destructive" onClick={cancel} disabled={busy}>
+                                {t('cancelYes')}
+                            </Button>
+                        </>
+                    )}
+                    {claim && !submitted && !confirmCancel && (
+                        <>
+                            <Button variant="ghost" onClick={() => setConfirmCancel(true)} disabled={busy}>
                                 {t('cancel')}
                             </Button>
                             <Button variant="primary" onClick={submit} disabled={!cleaned || busy}>

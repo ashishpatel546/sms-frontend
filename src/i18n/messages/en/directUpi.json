@@ -21,7 +21,12 @@
     "close": "Close",
     "doneTitle": "Payment details sent",
     "doneBody": "The school will check ₹{amount} (UTR {utr}) against its bank statement. Your receipt appears here once it is approved, usually within one working day.",
-    "notPaidHint": "Not paid yet? Pay first, then enter the UTR here."
+    "notPaidHint": "Not paid yet? Pay first, then enter the UTR here.",
+    "exactAmount": "Pay exactly this amount. The QR fills it in for you; if you type the UPI ID in your UPI app, type this amount too.",
+    "cancelTitle": "Cancel this payment?",
+    "cancelWarn": "Cancel only if no money was taken from your account. If you have paid, go back and enter the UTR instead: cancelling does not return the money.",
+    "cancelBack": "Go back",
+    "cancelYes": "Yes, cancel it"
   },
   "qr": {
     "qrLabel": "UPI payment QR code",
@@ -64,7 +69,12 @@
       "REJECTED": "Not verified",
       "CANCELLED": "Cancelled",
       "EXPIRED": "Expired"
-    }
+    },
+    "cancel": "Cancel",
+    "awaitingHint": "Paid? Enter the UTR before {time}. Not paid yet? Open it to pay, or cancel it.",
+    "awaitingBanner": "You started a UPI payment of ₹{amount} but the UTR is not entered. Enter it before {time}, or cancel the payment if you did not pay.",
+    "expiredHint": "Not completed in time. If money was taken from your account, contact the school office with the payment screenshot.",
+    "cancelledBySchool": "Cancelled by the school: {reason}"
   },
   "staff": {
     "title": "Online UPI payments",
@@ -127,7 +137,6 @@
     "payerNote": "Note from parent",
     "checkHint": "In the bank statement, look for UTR {utr}: ₹{amount} credited on or after {date}.",
     "amountReceived": "Amount received in the bank",
-    "partial": "₹{amount} less than these months owe. It will be recorded as a part payment.",
     "excessQuestion": "₹{amount} more than these months owe. What should happen to it?",
     "nextDue": "Apply it to the next due months",
     "refund": "Keep it and refund it at the counter",
@@ -163,9 +172,23 @@
       "REJECTED": "Rejected",
       "CANCELLED": "Cancelled",
       "EXPIRED": "Expired",
-      "REMINDED": "Reminder sent to staff"
+      "REMINDED": "Reminder sent to staff",
+      "REMINDED_PARENT": "Reminder sent to the parent"
     },
-    "close": "Close"
+    "close": "Close",
+    "parentPhone": "Parent's phone",
+    "partialTitle": "Part payment",
+    "partialWarn": "Only ₹{received} of ₹{owed} will be recorded; ₹{short} stays due. Call the parent to confirm the amount before you approve or reject.",
+    "rejectHint": "If the money did reach the bank, you can still collect it later on the Fee collection page with this UTR.",
+    "collectLater": "If the money did reach the bank, collect it on the Fee collection page with its UTR.",
+    "cancelledBy": "Cancelled by {name} on {date}",
+    "expiredNote": "Expired without a UTR. If the parent shows that they paid, find the credit in the bank statement and collect it on the Fee collection page with its UTR.",
+    "awaitingNote": "The parent has not entered the UTR yet (they can until {time}). If they tell you they did not pay, cancel it here. If they paid, ask them to enter the UTR, or collect it on the Fee collection page with the UTR from the bank statement.",
+    "cancelReason": "Reason for cancelling (the parent sees this)",
+    "cancelPlaceholder": "e.g. Parent says the payment was not made",
+    "cancelPayment": "Cancel this payment",
+    "cancelling": "Cancelling…",
+    "cancelledToast": "Payment cancelled. The parent has been told."
   },
   "counter": {
     "utrLabel": "UTR (12 digits)",
