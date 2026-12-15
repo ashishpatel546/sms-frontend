@@ -246,6 +246,17 @@ export default function ReportsDashboard() {
     const tc = useTranslations("common");
     const locale = useLocale();
     const intlLocale = INTL_LOCALE[locale];
+    // UPI rows are split by where the money came in: UPI = taken at the
+    // counter, DIRECT_UPI = the parent paid the school UPI ID from the app.
+    const methodLabel = (m?: string | null) =>
+        ({
+            CASH: t('received.methodCash'),
+            UPI: t('received.methodUpi'),
+            DIRECT_UPI: t('received.methodDirectUpi'),
+            ONLINE: t('received.methodOnlineGateway'),
+            CARD: t('received.methodCard'),
+            CHEQUE: t('received.methodCheque'),
+        })[m ?? ''] ?? m ?? '—';
     const monthLabel = (m: number) => new Intl.DateTimeFormat(intlLocale, { month: 'long' }).format(new Date(2000, m - 1, 1));
     const [mounted, setMounted] = useState(false);
     const [activeTab, setActiveTab] = useState<'FEES' | 'PENDING_DUES' | 'FEE_RECEIVED' | 'EXAMINATIONS' | 'ATTENDANCE' | 'STUDENTS' | 'STAFF' | 'SALARY' | 'LIBRARY_FEES' | 'INVENTORY'>('FEES');
@@ -336,6 +347,7 @@ export default function ReportsDashboard() {
     // Pagination for fee received
     const [receivedPage, setReceivedPage] = useState(1);
     const [receivedTotalCount, setReceivedTotalCount] = useState(0);
+    const [receivedTotals, setReceivedTotals] = useState<{ method: string; receipts: number; amount: number }[]>([]);
     const RECEIVED_PER_PAGE = 20;
 
     // DATA STATES
@@ -622,6 +634,7 @@ export default function ReportsDashboard() {
             if (res.ok) {
                 const data = await res.json();
                 setReceivedData(data.data || []);
+                setReceivedTotals(data.totals || []);
                 setReceivedTotalCount(data.totalCount || 0);
                 if (!pageOverride) setReceivedPage(1);
             } else {
@@ -733,7 +746,7 @@ export default function ReportsDashboard() {
                     return;
                 }
 
-                const headers = ['Receipt No', 'Payment Date', 'Student ID', 'First Name', 'Last Name', 'Mobile', 'Class', 'Section', 'Payment Method', 'Fee Month(s)', 'Amount Paid', 'Collected By'];
+                const headers = ['Receipt No', 'Payment Date', 'Student ID', 'First Name', 'Last Name', 'Mobile', 'Class', 'Section', 'Payment Method', 'UTR', 'Fee Month(s)', 'Amount Paid', 'Collected By'];
                 const rows = bulkData.map((row: any) => [
                     `"${row.receiptNumber || ''}"`,
                     row.paymentDate,
@@ -743,7 +756,8 @@ export default function ReportsDashboard() {
                     `"${row.mobile || ''}"`,
                     `"${row.className || ''}"`,
                     `"${row.sectionName || ''}"`,
-                    row.paymentMethod || '',
+                    `"${methodLabel(row.paymentMethod)}"`,
+                    `"${row.utr || ''}"`,
                     `"${row.feeMonth || ''}"`,
                     row.amountPaid,
                     `"${row.collectedBy || ''}"`
@@ -1592,8 +1606,9 @@ export default function ReportsDashboard() {
                                 >
                                     <option value="">{t('received.allMethods')}</option>
                                     <option value="CASH">{t('received.methodCash')}</option>
-                                    <option value="UPI">UPI</option>
-                                    <option value="ONLINE">{t('received.methodOnline')}</option>
+                                    <option value="UPI">{t('received.methodUpi')}</option>
+                                    <option value="DIRECT_UPI">{t('received.methodDirectUpi')}</option>
+                                    <option value="ONLINE">{t('received.methodOnlineGateway')}</option>
                                     <option value="CARD">{t('received.methodCard')}</option>
                                     <option value="CHEQUE">{t('received.methodCheque')}</option>
                                 </select>
@@ -1669,6 +1684,29 @@ export default function ReportsDashboard() {
                             </div>
                         ) : (
                         <>
+                        {!receivedLoading && receivedTotals.length > 0 && (
+                            <div className="mb-4 rounded-lg border border-gray-200 bg-slate-50 p-3">
+                                <div className="text-xs font-semibold text-slate-500 uppercase">{t('received.totalsTitle')}</div>
+                                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                                    {receivedTotals.map((m) => (
+                                        <div key={m.method} className="rounded-md border border-gray-200 bg-white px-3 py-2">
+                                            <div className="text-xs text-slate-500">{methodLabel(m.method)}</div>
+                                            <div className="font-bold text-slate-800 tabular-nums">₹{m.amount.toLocaleString(intlLocale)}</div>
+                                            <div className="text-xs text-gray-400">{t('received.receipts', { count: m.receipts })}</div>
+                                        </div>
+                                    ))}
+                                    {receivedTotals.length > 1 && (
+                                        <div className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2">
+                                            <div className="text-xs text-blue-700">{t('received.totalAll')}</div>
+                                            <div className="font-bold text-blue-800 tabular-nums">
+                                                ₹{receivedTotals.reduce((a, m) => a + m.amount, 0).toLocaleString(intlLocale)}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                                <p className="mt-2 text-xs text-slate-500">{t('received.totalsHint')}</p>
+                            </div>
+                        )}
                         <div className="overflow-x-auto border border-gray-200 rounded-lg max-h-150 overflow-y-auto">
                             {receivedLoading ? (
                                 <div className="p-12 flex justify-center">
@@ -1699,9 +1737,15 @@ export default function ReportsDashboard() {
                                                         <div className="text-xs text-gray-400">{t('received.idLabel', { id: row.studentId })}</div>
                                                     </td>
                                                     <td className="px-5 py-3">{row.className} {row.sectionName}</td>
-                                                    <td className="px-5 py-3">{row.paymentMethod}</td>
+                                                    <td className="px-5 py-3">
+                                                        {methodLabel(row.paymentMethod)}
+                                                        {row.utr && <div className="text-xs text-gray-400 tabular-nums">{t('received.utr', { utr: row.utr })}</div>}
+                                                    </td>
                                                     <td className="px-5 py-3">{row.feeMonth || '-'}</td>
-                                                    <td className="px-5 py-3">{row.collectedBy}</td>
+                                                    <td className="px-5 py-3">
+                                                        {row.collectedBy}
+                                                        {row.paymentMethod === 'DIRECT_UPI' && <div className="text-xs text-gray-400">{t('received.approvedOnline')}</div>}
+                                                    </td>
                                                     <td className="px-5 py-3 text-right font-bold text-green-600">₹{row.amountPaid?.toLocaleString(intlLocale)}</td>
                                                 </tr>
                                             ))

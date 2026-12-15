@@ -42,6 +42,11 @@
     "sharedAsSave": "Sharing is not available here, so the QR was saved. Send the picture from your gallery or downloads."
   },
   "utrScan": {
+    "idleTitle": "Fill the UTR from the payment screen",
+    "idleHint": "Use a screenshot of the success screen, or the camera if you paid on another phone. The picture stays on this phone.",
+    "foundLabel": "UTR found",
+    "notFoundShort": "No UTR found in this picture.",
+    "screenshotShort": "Screenshot",
     "upload": "Upload screenshot",
     "scan": "Scan with camera",
     "cameraHint": "Point the camera at the payment's success screen, with the UTR in view.",
