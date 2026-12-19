@@ -18,8 +18,8 @@ const FIRST_FIX_GRACE_MS = 60_000;
  * Trip screen inside our crew app: background sharing starts by itself
  * when the trip is running and stops when it is finished. Shows what the
  * school sees (last position, battery) and fixes for the two things that
- * stop sharing on a locked phone: location not allowed "All the time",
- * and battery optimisation.
+ * stop sharing on a locked phone: location (or, in the Colegios app,
+ * notifications) not allowed, and battery optimisation.
  */
 export function CrewAppTracking({ tripId, running }: { tripId: number; running: boolean }) {
   const t = useTranslations('transport.live.crewApp');

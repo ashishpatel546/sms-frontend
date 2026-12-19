@@ -680,7 +680,7 @@
       "start": "Start sharing",
       "waiting": "Starting… waiting for the first position.",
       "notReaching": "Positions are not reaching the school. Check the internet and that location is on.",
-      "permission": "Allow location “All the time” for this app, or the bus disappears from the map when the phone is locked.",
+      "permission": "Allow location and notifications for this app, or the school and parents cannot see the bus. (In the Colegios Crew app, choose location “All the time”.)",
       "openSettings": "Open settings",
       "tryAgain": "Try again",
       "battery": "Battery saver may stop the sharing. Let the app run without restrictions.",
