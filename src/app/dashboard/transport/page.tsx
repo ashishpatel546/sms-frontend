@@ -5,7 +5,7 @@ import Link from 'next/link';
 import useSWR from 'swr';
 import { useTranslations } from 'next-intl';
 import toast, { Toaster } from 'react-hot-toast';
-import { AlertTriangle, BadgePercent, Bus, FileWarning, Map, Smartphone, Users } from 'lucide-react';
+import { AlertTriangle, BadgePercent, Bus, FileWarning, Map, PlayCircle, Smartphone, Users } from 'lucide-react';
 
 import {
   decideExemption,
@@ -25,6 +25,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ExpiryChip } from '@/components/transport/ExpiryChip';
 import { useFormatDate } from '@/components/transport/format';
+import { BUS_SHARING_VIDEO_URL } from '@/lib/guide-videos';
 
 export default function TransportOverviewPage() {
   const t = useTranslations('transport.overview');
@@ -53,10 +54,21 @@ export default function TransportOverviewPage() {
         title={t('title')}
         description={t('description')}
         actions={
-          <Link href="/crew-app" target="_blank" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-            <Smartphone />
-            {t('crewApp')}
-          </Link>
+          <>
+            <a
+              href={BUS_SHARING_VIDEO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            >
+              <PlayCircle />
+              {t('howToVideo')}
+            </a>
+            <Link href="/crew-app" target="_blank" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+              <Smartphone />
+              {t('crewApp')}
+            </Link>
+          </>
         }
       />
       <PageBody>

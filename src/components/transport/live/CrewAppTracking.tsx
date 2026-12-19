@@ -3,11 +3,12 @@
 import * as React from 'react';
 import useSWR from 'swr';
 import { useTranslations } from 'next-intl';
-import { BatteryMedium, BatteryWarning, MapPinOff, Smartphone } from 'lucide-react';
+import { BatteryMedium, BatteryWarning, MapPinOff, PlayCircle, Smartphone } from 'lucide-react';
 
 import { fetchTripTracker } from '@/lib/transport-api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { BUS_SHARING_VIDEO_URL } from '@/lib/guide-videos';
 import { Ago } from './Ago';
 import { crewApp, useCrewAppStatus } from './crewApp';
 
@@ -127,6 +128,17 @@ export function CrewAppTracking({ tripId, running }: { tripId: number; running: 
     <div className="space-y-2" role="status">
       {head}
       {fixes}
+      {fixes.length > 0 && (
+        <a
+          href={BUS_SHARING_VIDEO_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 px-1 text-[12.5px] text-ink-muted underline underline-offset-2 hover:text-ink"
+        >
+          <PlayCircle className="size-3.5" />
+          {t('watchHow')}
+        </a>
+      )}
     </div>
   );
 }

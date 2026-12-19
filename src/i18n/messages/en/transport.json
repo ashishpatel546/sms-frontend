@@ -82,7 +82,8 @@
     "documentsTitle": "Vehicle documents",
     "documentsEmpty": "No documents expire in the next {days} days.",
     "openVehicles": "Open vehicles",
-    "crewApp": "Crew app"
+    "crewApp": "Crew app",
+    "howToVideo": "How drivers share the bus (video)"
   },
   "students": {
     "title": "Student transport",
@@ -684,7 +685,8 @@
       "openSettings": "Open settings",
       "tryAgain": "Try again",
       "battery": "Battery saver may stop the sharing. Let the app run without restrictions.",
-      "allow": "Allow"
+      "allow": "Allow",
+      "watchHow": "Watch how it works (2 min video)"
     }
   }
 }

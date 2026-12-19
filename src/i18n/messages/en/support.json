@@ -89,5 +89,10 @@
     },
     "footer": "Once installed, the app opens full-screen, keeps you signed in, and can send you notices from the school.",
     "help": "Trouble installing? {help}"
+  },
+  "videos": {
+    "title": "Video guides",
+    "busSharing": "Bus location sharing: how a driver starts a trip and shares the bus from the Colegios app",
+    "watch": "Watch (2 min)"
   }
 }
