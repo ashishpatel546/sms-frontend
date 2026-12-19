@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react';
 import useSWR from 'swr';
 
 /**
- * Our Android crew app (sms-crew-app) shows the portal in a WebView and
- * exposes `window.ColegiosCrew`, so the trip screen can share the bus
+ * Our Android apps show the portal in a WebView and expose
+ * `window.ColegiosCrew`: the crew app (sms-crew-app) and, since 1.2.5, the
+ * Colegios app (sms-school-app), so the trip screen can share the bus
  * location in the background with the screen locked. Every call answers
  * with a `colegios-crew` event on window carrying the app's status. The
  * app posts positions to /transport/tracker with the vehicle's tracker
@@ -16,7 +17,12 @@ export interface CrewAppStatus {
   /** Sharing right now, for the bus with `key`. */
   tracking: boolean;
   key: string | null;
-  /** Location allowed "All the time" (needed with the screen locked). */
+  /**
+   * Sharing keeps going with the screen locked: location "All the time" in
+   * the crew app; precise location while using the app plus notifications in
+   * the Colegios app (sms-school-app 1.2.5+), whose foreground service keeps
+   * it.
+   */
   backgroundLocation: boolean;
   /** Exempt from battery optimisation, so the phone does not stop it. */
   batteryUnrestricted: boolean;
