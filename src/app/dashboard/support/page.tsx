@@ -6,7 +6,8 @@ import { getUser } from "@/lib/auth";
 import { useRoleLabel } from "@/i18n/useRoleLabel";
 import QRCode from "react-qr-code";
 import QRCodeGen from "qrcode";
-import { Mail, MessageCircle, ChevronDown, ChevronUp, Printer } from "lucide-react";
+import { Mail, MessageCircle, ChevronDown, ChevronUp, Printer, PlayCircle } from "lucide-react";
+import { BUS_SHARING_VIDEO_URL } from "@/lib/guide-videos";
 import ReactMarkdown from "react-markdown";
 import { useSchoolInfo, getSchoolLogoDataUrl } from "@/lib/useSchoolInfo";
 import { buildInstallGuideHtml } from "@/lib/install-guide-html";
@@ -194,6 +195,19 @@ export default function DashboardSupportPage() {
         {/* FAQs Section */}
         {activeTab === "faqs" && (
           <div className="p-6 md:p-8">
+            <div className="mb-8 max-w-4xl">
+              <h2 className="text-xl font-semibold text-slate-800 mb-4">{t("videos.title")}</h2>
+              <a
+                href={BUS_SHARING_VIDEO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 md:p-5 border border-slate-200 rounded-xl bg-slate-50 hover:bg-slate-100/50 transition-colors"
+              >
+                <PlayCircle className="size-6 shrink-0 text-blue-600" aria-hidden />
+                <span className="flex-1 font-semibold text-slate-800">{t("videos.busSharing")}</span>
+                <span className="shrink-0 text-sm font-semibold text-blue-600">{t("videos.watch")}</span>
+              </a>
+            </div>
             <h2 className="text-xl font-semibold text-slate-800 mb-6">{t("faqs.title")}</h2>
             {faqs.length === 0 ? (
               <div className="text-center text-slate-500 py-12">
