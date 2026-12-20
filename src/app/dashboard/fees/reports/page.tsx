@@ -220,7 +220,7 @@ export default function FeeReportsDashboard() {
                                 {report.recentTransactions.map((tx: any) => (
                                     <tr key={tx.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
                                         <td className="px-4 py-3 font-medium text-blue-600">{tx.receiptNumber}</td>
-                                        <td className="px-4 py-3 font-medium text-slate-800">{tx.student ? `${tx.student.firstName} ${tx.student.lastName}` : t("unknown")}</td>
+                                        <td className="px-4 py-3 font-medium text-slate-800">{tx.student?.user ? `${tx.student.user.firstName ?? ""} ${tx.student.user.lastName ?? ""}`.trim() : t("unknown")}</td>
                                         <td className="px-4 py-3 text-gray-600" title={tx.feeMonth}>
                                             {tx.feeMonth.split(',').length > 1 ? t("monthsCount", { count: tx.feeMonth.split(',').length }) : tx.feeMonth}
                                         </td>

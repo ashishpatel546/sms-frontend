@@ -51,7 +51,7 @@ export function SearchInput({
   const t = useTranslations('ui');
   const tc = useTranslations('common');
   return (
-    <div className={cn('relative min-w-0 flex-1 sm:max-w-72', className)}>
+    <div className={cn('relative min-w-0 flex-[1_1_12rem] sm:max-w-72', className)}>
       <Search
         aria-hidden
         className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-faint"
