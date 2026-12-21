@@ -20,6 +20,13 @@ import { useHelperMessage } from "@/i18n/useHelperMessage";
 import toast, { Toaster } from "react-hot-toast";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+
+/**
+ * Below this, staff checking in from inside a building often cannot pass: a
+ * phone indoors usually knows its place only to ±15–30 m, and its whole
+ * accuracy circle has to fit inside the zone.
+ */
+const SMALL_RADIUS_M = 40;
 import { INTL_LOCALE } from "@/i18n/config";
 
 function MapLoading() {
@@ -463,6 +470,9 @@ export default function AttendanceZonesPage() {
                     className={`w-full border rounded-lg px-3 py-2 text-sm mt-1 ${formErrors.radius ? "border-red-400" : ""}`}
                   />
                   {formErrors.radius && <p className="text-xs text-red-500 mt-1">{formErrors.radius}</p>}
+                  {!formErrors.radius && Number(form.radiusStr) >= 10 && Number(form.radiusStr) < SMALL_RADIUS_M && (
+                    <p className="text-xs text-amber-700 mt-1">{t("radiusSmall", { radius: Number(form.radiusStr) })}</p>
+                  )}
                 </div>
 
                 <div>

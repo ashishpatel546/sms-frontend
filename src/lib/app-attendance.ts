@@ -26,6 +26,15 @@ export interface AppAttendanceInfo {
 
 export type AppAction = 'check_in' | 'check_out' | 'resolve_pending';
 
+/** A better location reading while the app looks for one inside the zone. */
+export interface AppFixProgress {
+  accuracy: number;
+  /** The reading's whole accuracy circle fits inside a zone. */
+  inside: boolean;
+}
+
+const PROGRESS_EVENT = 'colegios-app-attendance-progress';
+
 /** An error from the app or the server, with a code the page can explain. */
 export class AppAttendanceError extends Error {
   constructor(
@@ -98,26 +107,42 @@ export const appAttendance = {
   /**
    * A signed proof for one check-in, check-out or resolve. `title` and
    * `subtitle` are shown on the phone's fingerprint prompt.
+   *
+   * The school's zones go to the app, which keeps reading the location until
+   * a reading fits inside one (app 1.2.6+; older apps ignore them).
+   * `onProgress` gets each better reading while it does.
    */
   async prove(
     action: AppAction,
     prompt: { title: string; subtitle: string },
+    onProgress?: (p: AppFixProgress) => void,
   ): Promise<{ proof: AppProof; accuracy: number }> {
     let challenge: string;
     let device: string;
+    let zones: unknown[] | undefined;
     try {
-      ({ challenge, device } = await hrApi.attendance.app.challenge());
+      ({ challenge, device, zones } = await hrApi.attendance.app.challenge());
     } catch (e) {
       throw fromServer(e);
     }
-    const r = await call<{ payload: string; signature: string; accuracy: number }>('sign', {
-      action,
-      challenge,
-      device,
-      title: prompt.title,
-      subtitle: prompt.subtitle,
-    });
-    return { proof: { payload: r.payload, signature: r.signature }, accuracy: r.accuracy };
+    const listener = (e: Event) => {
+      const d = (e as CustomEvent<AppFixProgress>).detail;
+      if (d && typeof d.accuracy === 'number') onProgress?.(d);
+    };
+    window.addEventListener(PROGRESS_EVENT, listener);
+    try {
+      const r = await call<{ payload: string; signature: string; accuracy: number }>('sign', {
+        action,
+        challenge,
+        device,
+        title: prompt.title,
+        subtitle: prompt.subtitle,
+        zones: JSON.stringify(zones ?? []),
+      });
+      return { proof: { payload: r.payload, signature: r.signature }, accuracy: r.accuracy };
+    } finally {
+      window.removeEventListener(PROGRESS_EVENT, listener);
+    }
   },
 
   fromServer,

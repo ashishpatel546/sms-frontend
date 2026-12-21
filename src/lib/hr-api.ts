@@ -475,6 +475,11 @@ export interface WebauthnPermitStatus {
 // ── Leave Policies ─────────────────────────────────────────────────────────
 
 /** Staff-side fields of the super admin's own staff profile (POST /staff/me). */
+/** An attendance zone as the app needs it, from the check-in challenge. */
+export type AppZoneShape =
+  | { shape: 'circle'; lat: number; lng: number; radius: number }
+  | { shape: 'polygon'; ring: [number, number][] };
+
 export interface OwnStaffProfileInput {
   staffCategory?: string;
   designationId?: number;
@@ -631,7 +636,7 @@ export const hrApi = {
           data,
         ),
       challenge: () =>
-        req<{ challenge: string; device: string }>(
+        req<{ challenge: string; device: string; zones?: AppZoneShape[] }>(
           'POST',
           '/hr/staff-attendance/app/challenge',
           {},

@@ -354,10 +354,14 @@ export default function MyAttendancePage() {
     setLocationOff(false);
     let proof;
     try {
-      const r = await appAttendance.prove("check_in", {
-        title: tm("app.promptTitle"),
-        subtitle: tm("app.promptCheckIn"),
-      });
+      const r = await appAttendance.prove(
+        "check_in",
+        { title: tm("app.promptTitle"), subtitle: tm("app.promptCheckIn") },
+        (p) => {
+          setCheckInAccuracy(p.accuracy);
+          setCheckInMsg(p.inside ? tm("app.insideZone") : tm("app.findingPrecise"));
+        },
+      );
       proof = r.proof;
       setCheckInAccuracy(r.accuracy);
     } catch (e) {
@@ -391,10 +395,14 @@ export default function MyAttendancePage() {
     setLocationOff(false);
     let proof;
     try {
-      const r = await appAttendance.prove("check_out", {
-        title: tm("app.promptTitle"),
-        subtitle: tm("app.promptCheckOut"),
-      });
+      const r = await appAttendance.prove(
+        "check_out",
+        { title: tm("app.promptTitle"), subtitle: tm("app.promptCheckOut") },
+        (p) => {
+          setCheckOutAccuracy(p.accuracy);
+          setCheckOutMsg(p.inside ? tm("app.insideZone") : tm("app.findingPrecise"));
+        },
+      );
       proof = r.proof;
       setCheckOutAccuracy(r.accuracy);
     } catch (e) {
@@ -546,10 +554,8 @@ export default function MyAttendancePage() {
                 {tm("lateNote")}
               </p>
             )}
-            {!todayRecord && (
-              <p className="text-xs text-gray-500 mt-1">
-                {checkInState === "idle" ? tm("notCheckedIn") : checkInMsg}
-              </p>
+            {!todayRecord && checkInState === "idle" && (
+              <p className="text-xs text-gray-500 mt-1">{tm("notCheckedIn")}</p>
             )}
             {checkInState === "error" && <p className="text-xs text-red-600 mt-1">{checkInMsg}</p>}
             {(checkInState === "locating" || checkInState === "authenticating" || checkInState === "submitting") && <p className="text-xs text-blue-600 mt-1">{checkInMsg}</p>}
@@ -557,7 +563,10 @@ export default function MyAttendancePage() {
             {(checkOutState === "locating" || checkOutState === "authenticating" || checkOutState === "submitting") && <p className="text-xs text-amber-600 mt-1">{checkOutMsg}</p>}
             <GpsPrecision
               accuracy={checkInState !== "idle" ? checkInAccuracy : checkOutAccuracy}
-              settling={checkInState === "locating" || checkOutState === "locating"}
+              settling={
+                checkInState === "locating" || checkOutState === "locating" ||
+                checkInState === "authenticating" || checkOutState === "authenticating"
+              }
             />
           </div>
         </div>
