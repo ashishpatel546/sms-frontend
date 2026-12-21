@@ -7,9 +7,13 @@ import type { AppAttendanceStatus } from "@/lib/hr-api";
 import type { AppAttendanceInfo } from "@/lib/app-attendance";
 import { nativeAppDownloadUrl } from "@/lib/native-app";
 import { getSchoolSlug } from "@/lib/env";
+import { OwnStaffProfileCard } from "./OwnStaffProfileCard";
 
 interface Props {
   notStaff: boolean;
+  /** A super admin with no staff profile: offer to add one to their login. */
+  canCreateOwnProfile: boolean;
+  onProfileCreated: () => void;
   /** Inside an app build that can mark attendance. */
   appSupported: boolean;
   /** Inside the app, but a version from before attendance. */
@@ -29,6 +33,8 @@ interface Props {
  */
 export function PhonePanel({
   notStaff,
+  canCreateOwnProfile,
+  onProfileCreated,
   appSupported,
   inOldApp,
   appInfo,
@@ -45,6 +51,10 @@ export function PhonePanel({
     new Date(iso).toLocaleDateString(INTL_LOCALE[locale], { day: "numeric", month: "short", year: "numeric" });
   const dateTime = (iso: string) =>
     new Date(iso).toLocaleString(INTL_LOCALE[locale], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+  if (notStaff && canCreateOwnProfile) {
+    return <OwnStaffProfileCard onCreated={onProfileCreated} />;
+  }
 
   if (notStaff) {
     return (

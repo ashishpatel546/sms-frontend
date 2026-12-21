@@ -474,7 +474,22 @@ export interface WebauthnPermitStatus {
 
 // ── Leave Policies ─────────────────────────────────────────────────────────
 
+/** Staff-side fields of the super admin's own staff profile (POST /staff/me). */
+export interface OwnStaffProfileInput {
+  staffCategory?: string;
+  designationId?: number;
+  joiningDate?: string;
+}
+
 export const hrApi = {
+  /**
+   * The super admin's staff profile, added to their existing login so they
+   * can mark attendance like other staff. Super admin only.
+   */
+  ownStaffProfile: {
+    create: (data: OwnStaffProfileInput) =>
+      req<{ id: number }>('POST', '/staff/me', data),
+  },
   leavePolicies: {
     list: () => req<StaffLeavePolicy[]>('GET', '/hr/leave-policies'),
     listDefaults: () =>

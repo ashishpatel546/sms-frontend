@@ -24,6 +24,7 @@ import {
 } from "@/lib/app-attendance";
 import { nativeApp } from "@/lib/native-app";
 import { PhonePanel } from "./PhonePanel";
+import { useRbac } from "@/lib/rbac";
 import { PieChart, Pie, ResponsiveContainer, Tooltip } from "recharts";
 import { ATTENDANCE_TONE, attendanceCellClass } from "@/lib/attendanceColors";
 import { CHART_TOOLTIP } from "@/lib/chartTokens";
@@ -219,6 +220,8 @@ export default function MyAttendancePage() {
   const [phone, setPhone] = useState<AppAttendanceStatus | null>(null);
   const [phoneLoading, setPhoneLoading] = useState(true);
   const [notStaff, setNotStaff] = useState(false);
+  // A super admin with no staff profile can add one to their own login.
+  const { isSuperAdmin } = useRbac();
   const [regState, setRegState] = useState<"idle" | "registering" | "done" | "error">("idle");
   const [regMsg, setRegMsg] = useState("");
   const [locationOff, setLocationOff] = useState(false);
@@ -647,6 +650,13 @@ export default function MyAttendancePage() {
       {/* ── Attendance phone ── */}
       {!phoneLoading && <PhonePanel
         notStaff={notStaff}
+        canCreateOwnProfile={isSuperAdmin}
+        onProfileCreated={() => {
+          setNotStaff(false);
+          setPhoneLoading(true);
+          void refreshPhone();
+          setRefreshKey((k) => k + 1);
+        }}
         appSupported={!!appSupported}
         inOldApp={inOldApp}
         appInfo={appInfo}

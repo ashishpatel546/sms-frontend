@@ -613,6 +613,15 @@
         "attestation": "This phone could not prove it is secure (for example, it is rooted or its system was changed). Ask HR to mark your attendance.",
         "APP_REQUIRED": "Mark your attendance from the Colegios app on your registered phone."
       }
+    },
+    "ownProfile": {
+      "title": "Add your staff profile",
+      "body": "You are the school's super admin, but your login has no staff profile yet. Add one to register your phone, mark your own attendance, and appear in the staff list.",
+      "sameLogin": "Your login stays the same: same mobile, same password, still super admin.",
+      "create": "Add my staff profile",
+      "creating": "Adding…",
+      "created": "Staff profile added. You can now register your phone.",
+      "failed": "Could not add your staff profile. Please try again."
     }
   },
   "staffAtt": {
