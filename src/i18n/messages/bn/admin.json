@@ -16,7 +16,7 @@
     "allDesignations": "সব পদবি",
     "showAllUsers": "সব ইউজার দেখান",
     "showingAll": "সব ইউজার দেখানো হচ্ছে",
-    "showingStaff": "শুধু কর্মী (অ্যাডমিন/শিক্ষক) দেখানো হচ্ছে • ",
+    "showingStaff": "শুধু কর্মী দেখানো হচ্ছে • ",
     "results": "{count, plural, one {#টি ফলাফল} other {#টি ফলাফল}}",
     "clearFilters": "ফিল্টার সরান",
     "noUsers": "কোনো ইউজার পাওয়া যায়নি",

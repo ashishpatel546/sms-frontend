@@ -160,7 +160,9 @@ export default function AdminPanel() {
             // selected a non-staff role, or is looking someone up by mobile number —
             // a mobile lookup must surface every matching account (the same number
             // belongs to a parent and their children's student logins).
-            const isNonStaffRole = searchRole && !["SUPER_ADMIN", "ADMIN", "SUB_ADMIN", "HR_ADMIN", "TEACHER", ""].includes(searchRole);
+            // Only parents and students are non-staff: librarians, guards and
+            // the transport crew are staff like everyone else.
+            const isNonStaffRole = searchRole === "PARENT" || searchRole === "STUDENT";
             const isMobileLookup = Boolean(searchMobile.trim());
             if (!showAllUsers && !isNonStaffRole && !isMobileLookup) params.set("staffOnly", "true");
             params.set("page", String(overridePage ?? page));

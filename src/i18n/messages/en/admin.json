@@ -16,7 +16,7 @@
     "allDesignations": "All Designations",
     "showAllUsers": "Show all users",
     "showingAll": "Showing all users",
-    "showingStaff": "Showing staff only (Admin/Teacher) • ",
+    "showingStaff": "Showing staff only • ",
     "results": "{count, plural, one {# result} other {# results}}",
     "clearFilters": "Clear filters",
     "noUsers": "No users found",
