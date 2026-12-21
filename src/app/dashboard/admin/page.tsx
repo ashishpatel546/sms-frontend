@@ -25,6 +25,9 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
 const ALL_ROLES = ["SUPER_ADMIN", "ADMIN", "SUB_ADMIN", "HR_ADMIN", "LIBRARIAN", "TEACHER", "GUARD", "TRANSPORT_INCHARGE", "BUS_ASSISTANT", "DRIVER", "PARENT", "STUDENT"];
 
+/** Every employed role: each has a staff record. Everyone but parents and students. */
+const STAFF_ROLES = ALL_ROLES.filter((r) => r !== "PARENT" && r !== "STUDENT");
+
 /**
  * Primary roles that can never carry an additional role, so there is nothing
  * to look up for them. Keeps the roles fan-out below to staff rows.
@@ -156,13 +159,13 @@ export default function AdminPanel() {
             if (searchRole) params.set("role", searchRole);
             if (searchMobile) params.set("mobile", searchMobile);
             if (searchDesignation) params.set("designationId", searchDesignation);
-            // staffOnly=true by default unless the user explicitly chose to show all,
-            // selected a non-staff role, or is looking someone up by mobile number —
-            // a mobile lookup must surface every matching account (the same number
-            // belongs to a parent and their children's student logins).
-            const isNonStaffRole = searchRole && !["SUPER_ADMIN", "ADMIN", "SUB_ADMIN", "HR_ADMIN", "TEACHER", ""].includes(searchRole);
+            // All staff (every role but parent and student) by default, unless the
+            // user chose to show all, picked a role (that filter wins on its own),
+            // or is looking someone up by mobile number — a mobile lookup must
+            // surface every matching account (the same number belongs to a parent
+            // and their children's student logins).
             const isMobileLookup = Boolean(searchMobile.trim());
-            if (!showAllUsers && !isNonStaffRole && !isMobileLookup) params.set("staffOnly", "true");
+            if (!showAllUsers && !searchRole && !isMobileLookup) params.set("allStaff", "true");
             params.set("page", String(overridePage ?? page));
             params.set("limit", String(overrideSize ?? pageSize));
 
@@ -289,7 +292,7 @@ export default function AdminPanel() {
         setViewModalLoading(true);
         setOpenDropdownId(null);
         // Only staff roles have a Staff record — try to load it
-        if (["SUPER_ADMIN", "ADMIN", "SUB_ADMIN", "HR_ADMIN", "TEACHER"].includes(user.role)) {
+        if (STAFF_ROLES.includes(user.role)) {
             try {
                 const res = await authFetch(`${API_BASE_URL}/staff/by-user/${user.id}`, { headers: authHeaders });
                 if (res.ok) setViewModalStaff(await res.json());

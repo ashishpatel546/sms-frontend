@@ -16,7 +16,7 @@
     "allDesignations": "सभी पद",
     "showAllUsers": "सभी यूज़र दिखाएँ",
     "showingAll": "सभी यूज़र दिखाए जा रहे हैं",
-    "showingStaff": "केवल स्टाफ़ (एडमिन/शिक्षक) दिखाए जा रहे हैं • ",
+    "showingStaff": "सभी स्टाफ़ दिख रहे हैं (अभिभावक और छात्रों को छोड़कर) • ",
     "results": "{count, plural, one {# परिणाम} other {# परिणाम}}",
     "clearFilters": "फ़िल्टर हटाएँ",
     "noUsers": "कोई यूज़र नहीं मिला",
