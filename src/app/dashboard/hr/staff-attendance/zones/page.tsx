@@ -18,7 +18,7 @@ import {
 } from "@/lib/geo-boundary";
 import { useHelperMessage } from "@/i18n/useHelperMessage";
 import toast, { Toaster } from "react-hot-toast";
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { useLocale, useTranslations } from "next-intl";
 
 /**
@@ -259,18 +259,17 @@ export default function AttendanceZonesPage() {
   return (
     <div className="p-3 sm:p-6 space-y-4">
       <Toaster />
-      <div className="flex items-center gap-3">
-        <Link href="/dashboard/hr/staff-attendance" className="text-gray-400 hover:text-gray-700 transition-colors" title={t("backTitle")}>
-          ← {tc("action.back")}
-        </Link>
-        <h1 className="font-display text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em] text-ink">{t("title")}</h1>
-        <div className="flex-1" />
-        {rbac.canManageHR && (
-          <button onClick={openCreate} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700">
-            {t("newZone")}
-          </button>
-        )}
-      </div>
+      <PageHeader
+        backHref="/dashboard/hr/staff-attendance"
+        title={t("title")}
+        actions={
+          rbac.canManageHR ? (
+            <button onClick={openCreate} className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700">
+              {t("newZone")}
+            </button>
+          ) : undefined
+        }
+      />
       <div className="bg-teal-50 border border-teal-200 rounded-lg p-4">
         <h2 className="text-sm font-semibold text-teal-900 mb-1">{t("aboutTitle")}</h2>
         <p className="text-xs text-teal-800 leading-relaxed">

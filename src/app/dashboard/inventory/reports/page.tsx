@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import useSWR from 'swr';
 import { useLocale, useTranslations } from 'next-intl';
 import toast, { Toaster } from 'react-hot-toast';
@@ -186,8 +187,8 @@ export default function InventoryReportsPage() {
 
         <FilterBar>
           {/* md: a date input clips its own value below ~150px. */}
-          <FilterField label={tc('field.from')} width="md"><Input type="date" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setPage(1); }} /></FilterField>
-          <FilterField label={tc('field.to')} width="md"><Input type="date" value={toDate} onChange={(e) => { setToDate(e.target.value); setPage(1); }} /></FilterField>
+          <FilterField label={tc('field.from')} width="md"><AppDatePicker value={fromDate} onChange={(v) => { setFromDate(v); setPage(1); }} /></FilterField>
+          <FilterField label={tc('field.to')} width="md"><AppDatePicker value={toDate} onChange={(v) => { setToDate(v); setPage(1); }} /></FilterField>
 
           {(tab === 'sales' || tab === 'payments' || tab === 'outstanding' || tab === 'issuances') && (
             <FilterField label={tc('field.mobile')} width="sm"><Input value={buyerMobile} onChange={(e) => { setBuyerMobile(e.target.value); setPage(1); }} /></FilterField>

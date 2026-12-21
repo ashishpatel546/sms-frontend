@@ -12,6 +12,10 @@ import ReceiptModal from "@/components/ReceiptModal";
 import { Settings, Layers, Wallet, BadgePercent } from "lucide-react";
 import { sortByName } from "@/lib/utils";
 import NumberInput from "@/components/ui/NumberInput";
+import { formatRupees } from "@/components/ui/Money";
+
+/** An amount for a message that already prints "₹" itself. */
+const rupeeDigits = (v: number | string | null | undefined) => formatRupees(v).replace("₹", "");
 import { useLocale, useTranslations } from "next-intl";
 import { INTL_LOCALE, type Locale } from "@/i18n/config";
 import { cleanUtr, directUpi } from "@/lib/direct-upi";
@@ -1095,12 +1099,12 @@ export default function FeesDashboardPage() {
                             </button>
                         </div>
                         <div className="mb-4 grid grid-cols-2 gap-3 text-sm bg-slate-50 p-3 rounded-lg">
-                            <div><span className="text-gray-500">{t("history.totalDue")}</span> <span className="font-semibold">₹{Number(paymentHistoryData.totalDue || 0).toFixed(2)}</span></div>
-                            <div><span className="text-gray-500">{t("history.totalPaid")}</span> <span className="font-semibold text-green-700">₹{Number(paymentHistoryData.totalPaid || 0).toFixed(2)}</span></div>
+                            <div><span className="text-gray-500">{t("history.totalDue")}</span> <span className="font-semibold">{formatRupees(paymentHistoryData.totalDue || 0)}</span></div>
+                            <div><span className="text-gray-500">{t("history.totalPaid")}</span> <span className="font-semibold text-green-700">{formatRupees(paymentHistoryData.totalPaid || 0)}</span></div>
                             {(paymentHistoryData.excess ?? 0) > 0 ? (
-                                <div><span className="text-gray-500">{t("history.excessPaid")}</span> <span className="font-semibold text-green-600">₹{Number(paymentHistoryData.excess).toFixed(2)}</span></div>
+                                <div><span className="text-gray-500">{t("history.excessPaid")}</span> <span className="font-semibold text-green-600">{formatRupees(paymentHistoryData.excess)}</span></div>
                             ) : (
-                                <div><span className="text-gray-500">{t("history.balance")}</span> <span className={`font-semibold ${paymentHistoryData.outstanding > 0 ? 'text-red-600' : 'text-green-700'}`}>₹{Number(paymentHistoryData.outstanding || 0).toFixed(2)}</span></div>
+                                <div><span className="text-gray-500">{t("history.balance")}</span> <span className={`font-semibold ${paymentHistoryData.outstanding > 0 ? 'text-red-600' : 'text-green-700'}`}>{formatRupees(paymentHistoryData.outstanding || 0)}</span></div>
                             )}
                             <div><span className="text-gray-500">{t("history.status")}</span> <span className={`font-bold uppercase text-xs px-2 py-0.5 rounded ${paymentHistoryData.status === 'PAID' ? 'bg-green-100 text-green-800' : paymentHistoryData.status === 'PARTIAL' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'}`}>{feeStatusLabel(paymentHistoryData.status)}</span></div>
                         </div>
@@ -1111,7 +1115,7 @@ export default function FeesDashboardPage() {
                                     {paymentHistoryData.payments.map((p: any, idx: number) => (
                                         <div key={idx} className="flex justify-between items-center text-sm bg-green-50 border border-green-100 p-3 rounded-lg">
                                             <div>
-                                                <p className="font-medium text-slate-800">₹{Number(p.amountPaid).toFixed(2)} <span className="text-xs text-gray-500">({paymentMethodLabel(p.paymentMethod)})</span></p>
+                                                <p className="font-medium text-slate-800">{formatRupees(p.amountPaid)} <span className="text-xs text-gray-500">({paymentMethodLabel(p.paymentMethod)})</span></p>
                                                 <p className="text-xs text-gray-500">{new Date(p.paymentDate).toLocaleDateString(intl, { day: '2-digit', month: 'short', year: 'numeric' })}</p>
                                                 <p className="text-xs text-gray-400">{t("history.receipt", { number: p.receiptNumber })}</p>
                                                 {p.gatewayPaymentId && (
@@ -1180,7 +1184,7 @@ export default function FeesDashboardPage() {
                                             <div className="flex-1">
                                                 <p className={`font-medium ${a.type === 'REFUND' ? 'text-orange-800' : 'text-purple-800'}`}>
                                                     <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded mr-1.5 ${a.type === 'REFUND' ? 'bg-orange-200 text-orange-700' : 'bg-purple-200 text-purple-700'}`}>{a.type === 'REFUND' ? t("history.refund") : t("history.waived")}</span>
-                                                    ₹{Number(a.amount).toFixed(2)}
+                                                    {formatRupees(a.amount)}
                                                     {a.type === 'REFUND' && a.paymentMethod && <span className="text-xs text-gray-500 ml-1">({paymentMethodLabel(a.paymentMethod)})</span>}
                                                 </p>
                                                 <p className="text-xs text-gray-500">{new Date(a.adjustedAt).toLocaleDateString(intl, { day: '2-digit', month: 'short', year: 'numeric' })}</p>
@@ -1218,7 +1222,7 @@ export default function FeesDashboardPage() {
                                     }}
                                     className="px-4 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition-colors"
                                 >
-                                    {t("receipt.collectRemaining", { amount: Number(paymentHistoryData.outstanding).toFixed(2) })}
+                                    {t("receipt.collectRemaining", { amount: rupeeDigits(paymentHistoryData.outstanding) })}
                                 </button>
                             )}
                             {rbac.isAdmin && (paymentHistoryData.excess ?? 0) > 0 && (
@@ -1226,7 +1230,7 @@ export default function FeesDashboardPage() {
                                     onClick={() => { openAdjModal(paymentHistoryData.monthKey, 'REFUND'); setPaymentHistoryData(null); }}
                                     className="px-4 py-2 bg-orange-100 text-orange-700 text-sm border border-orange-200 rounded hover:bg-orange-200 transition-colors"
                                 >
-                                    {t("receipt.issueRefund", { amount: Number(paymentHistoryData.excess).toFixed(2) })}
+                                    {t("receipt.issueRefund", { amount: rupeeDigits(paymentHistoryData.excess) })}
                                 </button>
                             )}
                             {rbac.isAdmin && paymentHistoryData.outstanding > 0 && (
@@ -1287,8 +1291,8 @@ export default function FeesDashboardPage() {
                                     ) && (
                                         <option value={studentFeeDetails.oneTimeFees.monthKey}>
                                             {adjType === 'REFUND'
-                                                ? t("adj.optionExcess", { label: studentFeeDetails.oneTimeFees.label, amount: Number(studentFeeDetails.oneTimeFees.excess).toFixed(2) })
-                                                : t("adj.optionOutstanding", { label: studentFeeDetails.oneTimeFees.label, amount: Number(studentFeeDetails.oneTimeFees.outstanding).toFixed(2) })}
+                                                ? t("adj.optionExcess", { label: studentFeeDetails.oneTimeFees.label, amount: rupeeDigits(studentFeeDetails.oneTimeFees.excess) })
+                                                : t("adj.optionOutstanding", { label: studentFeeDetails.oneTimeFees.label, amount: rupeeDigits(studentFeeDetails.oneTimeFees.outstanding) })}
                                         </option>
                                     )}
                                     {(studentFeeDetails?.monthlyBreakdown || [])
@@ -1296,8 +1300,8 @@ export default function FeesDashboardPage() {
                                         .map((m: any) => (
                                             <option key={m.monthKey} value={m.monthKey}>
                                                 {adjType === 'REFUND'
-                                                    ? t("adj.optionExcess", { label: m.monthName, amount: Number(m.excess).toFixed(2) })
-                                                    : t("adj.optionOutstanding", { label: m.monthName, amount: Number(m.outstanding).toFixed(2) })}
+                                                    ? t("adj.optionExcess", { label: m.monthName, amount: rupeeDigits(m.excess) })
+                                                    : t("adj.optionOutstanding", { label: m.monthName, amount: rupeeDigits(m.outstanding) })}
                                             </option>
                                         ))
                                     }
@@ -1313,7 +1317,7 @@ export default function FeesDashboardPage() {
                                     <div>
                                         <label className="block text-sm font-medium text-gray-900 mb-1">
                                             {t("adj.amount")}
-                                            {maxAmt > 0 && <span className="ml-2 text-xs text-gray-500 font-normal">{t("adj.max", { amount: maxAmt.toFixed(2) })}</span>}
+                                            {maxAmt > 0 && <span className="ml-2 text-xs text-gray-500 font-normal">{t("adj.max", { amount: rupeeDigits(maxAmt) })}</span>}
                                         </label>
                                         <input
                                             type="number" step="0.01" min="0.01" max={maxAmt > 0 ? maxAmt : undefined}
@@ -1748,7 +1752,7 @@ export default function FeesDashboardPage() {
                                                         }}
                                                     />
                                                     <span className="font-medium">{d.name}</span>
-                                                    <span className="text-xs text-gray-400">({d.type === 'PERCENTAGE' ? `${d.value}%` : `₹${d.value}`})</span>
+                                                    <span className="text-xs text-gray-400">({d.type === 'PERCENTAGE' ? `${d.value}%` : formatRupees(d.value)})</span>
                                                 </label>
                                             ))}
                                         </div>
@@ -1883,7 +1887,7 @@ export default function FeesDashboardPage() {
                                         <tr key={d.id} className={`bg-white border-b hover:bg-gray-50 ${d.isActive === false ? 'opacity-60' : ''}`}>
                                             <td className="px-6 py-4 font-medium text-gray-900">{d.name}</td>
                                             <td className="px-6 py-4">{d.type === 'PERCENTAGE' ? t("setup.percentage") : d.type === 'FLAT' ? t("setup.flatAmount") : d.type}</td>
-                                            <td className="px-6 py-4">{d.type === 'PERCENTAGE' ? `${d.value}%` : `₹${d.value}`}</td>
+                                            <td className="px-6 py-4">{d.type === 'PERCENTAGE' ? `${d.value}%` : formatRupees(d.value)}</td>
                                             <td className="px-6 py-4">
                                                 <span className={`px-2 py-1 rounded text-xs font-semibold ${d.isActive !== false ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
                                                     {d.isActive !== false ? tc("status.active") : tc("status.inactive")}
@@ -1970,7 +1974,7 @@ export default function FeesDashboardPage() {
                                             <tr key={s.id} className="bg-white border-b hover:bg-gray-50">
                                                 <td className="px-6 py-4 font-medium text-gray-900">{s.class.name}</td>
                                                 <td className="px-6 py-4">{s.feeCategory.name}</td>
-                                                <td className="px-6 py-4">₹{s.amount}</td>
+                                                <td className="px-6 py-4">{formatRupees(s.amount)}</td>
                                                 <td className="px-6 py-4">{frequencyLabel(s.frequency || 'MONTHLY')}</td>
                                                 <td className="px-6 py-4">{s.academicYear}</td>
                                                 <td className="px-6 py-4">
@@ -2089,7 +2093,7 @@ export default function FeesDashboardPage() {
                                                             }}
                                                         />
                                                         <span className="font-medium">{d.name}</span>
-                                                        <span className="text-xs text-gray-400">({d.type === 'PERCENTAGE' ? `${d.value}%` : `₹${d.value}`})</span>
+                                                        <span className="text-xs text-gray-400">({d.type === 'PERCENTAGE' ? `${d.value}%` : formatRupees(d.value)})</span>
                                                     </label>
                                                 ))}
                                             </div>
@@ -2258,9 +2262,9 @@ export default function FeesDashboardPage() {
                                                             'border-purple-200 bg-purple-50'
                                                         }`}
                                                     >
-                                                        <div className="flex items-start gap-1 mb-2">
-                                                            <span className="font-bold text-slate-800 text-sm flex-1 min-w-0">{ot.label}</span>
-                                                            <div className="flex items-center gap-1 shrink-0">
+                                                        <div className="flex flex-wrap items-center gap-1 mb-2">
+                                                            <span className="font-bold text-slate-800 text-sm min-w-0">{ot.label}</span>
+                                                            <div className="ml-auto flex items-center gap-1 shrink-0">
                                                                 {hasHistory && (
                                                                     <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
                                                                 )}
@@ -2273,19 +2277,19 @@ export default function FeesDashboardPage() {
                                                             {(ot.categoryBreakdown || []).map((c: any, ci: number) => (
                                                                 <div key={ci} className="flex justify-between text-slate-500">
                                                                     <span className="truncate pr-2">{c.categoryName}:</span>
-                                                                    <span>₹{c.amount}</span>
+                                                                    <span>{formatRupees(c.amount)}</span>
                                                                 </div>
                                                             ))}
-                                                            {ot.discount > 0 && <div className="flex justify-between text-green-600"><span>{t("collection.disc")}</span><span>-₹{Number(ot.discount).toFixed(2)}</span></div>}
+                                                            {ot.discount > 0 && <div className="flex justify-between text-green-600"><span>{t("collection.disc")}</span><span>-{formatRupees(ot.discount)}</span></div>}
                                                             {ot.totalPaid > 0 && (
                                                                 <div className="flex justify-between text-green-700 font-medium">
                                                                     <span>{t("collection.paid")}</span>
-                                                                    <span>₹{Number(ot.totalPaid).toFixed(2)}</span>
+                                                                    <span>{formatRupees(ot.totalPaid)}</span>
                                                                 </div>
                                                             )}
                                                             <div className={`border-t border-slate-200 pt-1 mt-1 font-semibold leading-snug ${ot.outstanding > 0 ? 'text-red-600' : 'text-green-600'}`}>
                                                                 <span className="block text-[10px] font-medium opacity-80">{ot.outstanding > 0 ? t("collection.balanceDue") : t("collection.balance")}</span>
-                                                                <span className="block">₹{Number(ot.outstanding).toLocaleString(intl, { minimumFractionDigits: 2 })}</span>
+                                                                <span className="block">{formatRupees(ot.outstanding)}</span>
                                                             </div>
                                                         </div>
                                                         {/* ── PARTIAL card action buttons (matching monthly fees behaviour) ── */}
@@ -2342,7 +2346,7 @@ export default function FeesDashboardPage() {
                                                                         }}
                                                                         className="text-[10px] text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 rounded px-2 py-1 text-center transition-colors"
                                                                     >
-                                                                        {t("collection.collectAmount", { amount: Number(ot.outstanding).toFixed(0) })}
+                                                                        {t("collection.collectAmount", { amount: rupeeDigits(ot.outstanding) })}
                                                                     </button>
                                                                 )}
                                                                 {/* Waive Off — admin only */}
@@ -2492,9 +2496,10 @@ export default function FeesDashboardPage() {
                                                             {periodSize === 3 ? t("collection.badgeQuarterly") : periodSize === 6 ? t("collection.badgeHalfYearly") : t("collection.badgeAnnual")}
                                                         </div>
                                                     )}
-                                                    <div className="flex items-start gap-1 mb-2">
-                                                        <h3 className="font-bold text-slate-800 text-sm leading-tight flex-1 min-w-0">{label}</h3>
-                                                        <div className="flex items-center gap-1 shrink-0">
+                                                    {/* Wraps the badge under the month on a narrow card rather than squeezing the month name. */}
+                                                    <div className="flex flex-wrap items-center gap-1 mb-2">
+                                                        <h3 className="font-bold text-slate-800 text-sm leading-tight whitespace-nowrap">{label}</h3>
+                                                        <div className="ml-auto flex items-center gap-1 shrink-0">
                                                             {(status === 'PAID' || status === 'PARTIAL') && period.payments?.length > 0 && (
                                                                 <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
                                                             )}
@@ -2512,14 +2517,14 @@ export default function FeesDashboardPage() {
                                                         {previousBalance > 0 && (
                                                             <div className="flex justify-between text-teal-600 font-medium">
                                                                 <span>{t("collection.creditPrev")}</span>
-                                                                <span>₹{previousBalance.toFixed(2)}</span>
+                                                                <span>{formatRupees(previousBalance)}</span>
                                                             </div>
                                                         )}
                                                         {/* Previous deficit carry-forward from underpayment */}
                                                         {previousBalance < 0 && (
                                                             <div className="flex justify-between text-orange-600 font-medium">
                                                                 <span>{t("collection.prevUnpaid")}</span>
-                                                                <span>+₹{Math.abs(previousBalance).toFixed(2)}</span>
+                                                                <span>+{formatRupees(Math.abs(previousBalance))}</span>
                                                             </div>
                                                         )}
                                                         {(() => {
@@ -2545,36 +2550,36 @@ export default function FeesDashboardPage() {
                                                                         categories.map((c: any, cidx: number) => (
                                                                             <div key={cidx} className="flex justify-between text-slate-500">
                                                                                 <span className="truncate pr-2">{c.categoryName}:</span>
-                                                                                <span>₹{c.amount}</span>
+                                                                                <span>{formatRupees(c.amount)}</span>
                                                                             </div>
                                                                         ))
                                                                     ) : (
-                                                                        <div className="flex justify-between"><span>{t("collection.base")}</span> <span>₹{pBase}</span></div>
+                                                                        <div className="flex justify-between"><span>{t("collection.base")}</span> <span>{formatRupees(pBase)}</span></div>
                                                                     )}
-                                                                    {pDisc > 0 && <div className="flex justify-between text-green-600"><span>{t("collection.disc")}</span> <span>-₹{pDisc}</span></div>}
-                                                                    {pLate > 0 && <div className="flex justify-between text-red-600"><span>{t("collection.lateFee")}</span> <span>+₹{pLate}</span></div>}
+                                                                    {pDisc > 0 && <div className="flex justify-between text-green-600"><span>{t("collection.disc")}</span> <span>-{formatRupees(pDisc)}</span></div>}
+                                                                    {pLate > 0 && <div className="flex justify-between text-red-600"><span>{t("collection.lateFee")}</span> <span>+{formatRupees(pLate)}</span></div>}
                                                                     {periodTotalPaid > 0 && (
                                                                         <div className="flex justify-between text-green-700 font-medium">
                                                                             <span>{t("collection.paid")}</span>
-                                                                            <span>₹{Number(periodTotalPaid).toFixed(2)}</span>
+                                                                            <span>{formatRupees(periodTotalPaid)}</span>
                                                                         </div>
                                                                     )}
                                                                     <div className="border-t border-slate-200 pt-1 mt-1 space-y-0.5">
                                                                         {excess > 0 && (
                                                                             <div className="flex justify-between font-semibold text-green-700">
                                                                                 <span>{t("history.excessPaid")}</span>
-                                                                                <span>₹{Number(excess).toFixed(2)}</span>
+                                                                                <span>{formatRupees(excess)}</span>
                                                                             </div>
                                                                         )}
                                                                         {outstanding > 0 ? (
                                                                             <div className="font-semibold text-red-600 leading-snug">
                                                                                 <span className="block text-[10px] font-medium opacity-80">{t("collection.balanceDue")}</span>
-                                                                                <span className="block">₹{Number(outstanding).toLocaleString(intl, { minimumFractionDigits: 2 })}</span>
+                                                                                <span className="block">{formatRupees(outstanding)}</span>
                                                                             </div>
                                                                         ) : (excess === 0 && status !== 'UNPAID') ? (
                                                                             <div className="flex justify-between font-semibold text-green-600">
                                                                                 <span>{t("history.balance")}</span>
-                                                                                <span>₹0.00</span>
+                                                                                <span>{formatRupees(0)}</span>
                                                                             </div>
                                                                         ) : null}
                                                                     </div>
@@ -2642,7 +2647,7 @@ export default function FeesDashboardPage() {
                                                                     }}
                                                                     className="text-[10px] text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 rounded px-2 py-1 text-center transition-colors"
                                                                 >
-                                                                    {t("collection.collectAmount", { amount: Number(outstanding).toFixed(0) })}
+                                                                    {t("collection.collectAmount", { amount: rupeeDigits(outstanding) })}
                                                                 </button>
                                                             )}
                                                             {/* Waive Off — admin only */}
@@ -2768,13 +2773,13 @@ export default function FeesDashboardPage() {
                                                 <div className="mb-4">
                                                     <div className="flex justify-between items-center mb-2">
                                                         <label className="text-sm font-bold text-blue-700">{t("collection.amountPaying")}</label>
-                                                        <span className="text-xs text-gray-500 font-medium">{t("collection.totalBalance", { amount: totalBalance.toFixed(2) })}</span>
+                                                        <span className="text-xs text-gray-500 font-medium">{t("collection.totalBalance", { amount: rupeeDigits(totalBalance) })}</span>
                                                     </div>
                                                     <input
                                                         type="number" step="0.01"
                                                         value={payAmount}
                                                         onChange={(e) => setPayAmount(e.target.value)}
-                                                        placeholder={t("collection.recommended", { amount: totalBalance.toFixed(2) })}
+                                                        placeholder={t("collection.recommended", { amount: formatRupees(totalBalance) })}
                                                         className="bg-blue-50 border-2 border-blue-200 rounded-lg block w-full p-2.5 focus:ring-brand/40 focus:border-brand text-lg font-bold text-blue-900 transition-colors"
                                                         required
                                                     />
@@ -3205,7 +3210,7 @@ export default function FeesDashboardPage() {
                                             <div className="mt-4 md:mt-0 flex flex-col items-center md:items-end">
                                                 <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest mb-1">{t("details.totalBalanceDue")}</p>
                                                 <p className="text-4xl font-black text-white drop-shadow-sm">
-                                                    ₹{Number(balanceDue).toLocaleString(intl)}
+                                                    {formatRupees(balanceDue)}
                                                 </p>
                                             </div>
                                         </div>
@@ -3246,7 +3251,7 @@ export default function FeesDashboardPage() {
                                                 </div>
                                                 <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest">{stat.label}</p>
                                                 <p className="text-xl font-black text-slate-900 mt-0.5">
-                                                    {stat.isCurrency === false ? stat.value : `₹${Number(stat.value || 0).toLocaleString(intl)}`}
+                                                    {stat.isCurrency === false ? stat.value : formatRupees(stat.value || 0)}
                                                 </p>
                                             </div>
                                         ))}
@@ -3279,7 +3284,7 @@ export default function FeesDashboardPage() {
                                                                             <span className="text-[10px] text-slate-400 block uppercase tracking-tight leading-none mt-0.5">{cat.frequency ? frequencyLabel(cat.frequency) : cat.frequency}</span>
                                                                         </div>
                                                                     </div>
-                                                                    <span className="text-sm font-black text-slate-900 bg-slate-50 px-3 py-1 rounded-lg">₹{Number(cat.amount).toLocaleString(intl)}</span>
+                                                                    <span className="text-sm font-black text-slate-900 bg-slate-50 px-3 py-1 rounded-lg">{formatRupees(cat.amount)}</span>
                                                                 </li>
                                                             ))}
                                                         </ul>
@@ -3312,7 +3317,7 @@ export default function FeesDashboardPage() {
                                                                 <div className="flex-1 min-w-0">
                                                                     <span className="font-bold text-sm text-slate-800 block truncate">{fee.feeCategory?.name || t("setup.category")}</span>
                                                                     <div className="flex items-center gap-2 mt-1">
-                                                                        <span className="text-xs font-black text-orange-700">₹{Number(fee.amount).toLocaleString(intl)}</span>
+                                                                        <span className="text-xs font-black text-orange-700">{formatRupees(fee.amount)}</span>
                                                                         <span className="text-[10px] text-orange-400 font-bold uppercase tracking-tighter">· {fee.frequency ? frequencyLabel(fee.frequency) : fee.frequency}</span>
                                                                     </div>
                                                                     {fee.source === 'TRANSPORT' && fee.description && (
@@ -3374,7 +3379,7 @@ export default function FeesDashboardPage() {
                                                                         </div>
                                                                     </div>
                                                                     <div className="text-right">
-                                                                        <span className="text-lg font-black text-green-700">-{calculatedSaving > 0 ? `₹${calculatedSaving}` : '₹0'}</span>
+                                                                        <span className="text-lg font-black text-green-700">-{formatRupees(calculatedSaving > 0 ? calculatedSaving : 0)}</span>
                                                                         <span className="block text-[10px] text-green-400 font-bold uppercase tracking-tighter">{t("details.savingsPerMonth")}</span>
                                                                     </div>
                                                                 </div>

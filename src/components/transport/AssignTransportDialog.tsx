@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import useSWR from 'swr';
 import { useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
@@ -213,11 +214,10 @@ export function AssignTransportDialog({
                   hint={isChange ? t('effectiveFromHint') : undefined}
                   required
                 >
-                  <Input
-                    type="date"
+                  <AppDatePicker
                     value={date}
                     min={existing?.startDate}
-                    onChange={(e) => setDate(e.target.value)}
+                    onChange={(v) => setDate(v)}
                     required
                   />
                 </Field>

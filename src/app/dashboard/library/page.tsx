@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import { useRbac } from '@/lib/rbac';
 import { authFetch } from '@/lib/auth';
 import { API_BASE_URL, fetcher } from '@/lib/api';
@@ -1247,14 +1248,16 @@ function ActiveIssuancesPanel({ refreshKey }: { refreshKey: string }) {
             />
             {t('active.dueOn')}
           </label>
-          <input
-            type="date"
-            value={dueFilter}
-            onChange={e => handleDueDateChange(e.target.value)}
-            disabled={!dueEnabled}
+          <div
             title={dueEnabled ? t('active.dueOnTitle') : t('active.dueOnDisabled')}
-            className={`border rounded-lg px-3 py-1.5 text-sm dark:bg-slate-800 dark:border-slate-600 transition-opacity ${dueEnabled ? 'opacity-100' : 'opacity-40 cursor-not-allowed'}`}
-          />
+            className={`w-44 transition-opacity ${dueEnabled ? 'opacity-100' : 'opacity-40 cursor-not-allowed'}`}
+          >
+            <AppDatePicker
+              value={dueFilter}
+              onChange={v => handleDueDateChange(v)}
+              disabled={!dueEnabled}
+            />
+          </div>
         </div>
 
         {/* Status */}
@@ -1661,8 +1664,8 @@ function IssuanceHistoryReport() {
           <option value="STUDENT">{t('reports.students')}</option>
           <option value="STAFF">{t('reports.staff')}</option>
         </select>
-        <input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} className="border rounded px-2 py-1.5 text-sm dark:bg-slate-800 dark:border-slate-600" />
-        <input type="date" value={toDate} onChange={e => setToDate(e.target.value)} className="border rounded px-2 py-1.5 text-sm dark:bg-slate-800 dark:border-slate-600" />
+        <AppDatePicker value={fromDate} onChange={v => setFromDate(v)} className="w-44" />
+        <AppDatePicker value={toDate} onChange={v => setToDate(v)} className="w-44" />
         <button onClick={() => load(1)} className="px-3 py-1.5 rounded bg-lime-600 text-white text-sm">{t('search')}</button>
         <button onClick={downloadCsv} className="flex items-center gap-1 px-3 py-1.5 rounded border text-sm hover:bg-slate-100 dark:hover:bg-slate-700"><Download className="w-3.5 h-3.5" /> CSV</button>
       </div>
@@ -1730,8 +1733,8 @@ function LateFeesReport() {
   return (
     <div>
       <div className="flex flex-wrap gap-2 mb-3">
-        <input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} className="border rounded px-2 py-1.5 text-sm dark:bg-slate-800 dark:border-slate-600" />
-        <input type="date" value={toDate} onChange={e => setToDate(e.target.value)} className="border rounded px-2 py-1.5 text-sm dark:bg-slate-800 dark:border-slate-600" />
+        <AppDatePicker value={fromDate} onChange={v => setFromDate(v)} className="w-44" />
+        <AppDatePicker value={toDate} onChange={v => setToDate(v)} className="w-44" />
         <button onClick={() => load(1)} className="px-3 py-1.5 rounded bg-lime-600 text-white text-sm">{t('search')}</button>
         <button onClick={downloadCsv} className="flex items-center gap-1 px-3 py-1.5 rounded border text-sm hover:bg-slate-100 dark:hover:bg-slate-700"><Download className="w-3.5 h-3.5" /> CSV</button>
       </div>
@@ -1849,8 +1852,8 @@ function PopularBooksReport() {
   return (
     <div>
       <div className="flex flex-wrap gap-2 mb-3">
-        <input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} className="border rounded px-2 py-1.5 text-sm dark:bg-slate-800 dark:border-slate-600" />
-        <input type="date" value={toDate} onChange={e => setToDate(e.target.value)} className="border rounded px-2 py-1.5 text-sm dark:bg-slate-800 dark:border-slate-600" />
+        <AppDatePicker value={fromDate} onChange={v => setFromDate(v)} className="w-44" />
+        <AppDatePicker value={toDate} onChange={v => setToDate(v)} className="w-44" />
         <button onClick={load} className="px-3 py-1.5 rounded bg-lime-600 text-white text-sm">{t('search')}</button>
       </div>
       {loading ? <div className="flex justify-center py-8"><div className="w-5 h-5 border-2 border-lime-600 border-t-transparent rounded-full animate-spin" /></div> : (

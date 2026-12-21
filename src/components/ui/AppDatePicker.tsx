@@ -270,6 +270,8 @@ export interface AppDatePickerProps {
   required?: boolean;
   disabled?: boolean;
   name?: string;
+  /** The field's id, so a <label htmlFor> can point at it. */
+  id?: string;
   placeholder?: string;
   /** Optional Tailwind class applied to the outer wrapper div (for layout) */
   className?: string;
@@ -283,6 +285,7 @@ export function AppDatePicker({
   required,
   disabled,
   name,
+  id,
   placeholder,
   className,
 }: AppDatePickerProps) {
@@ -314,6 +317,7 @@ export function AppDatePicker({
               textField: {
                 required,
                 name,
+                id,
                 size: "small",
                 fullWidth: true,
                 sx: buildTextFieldSx(palette),

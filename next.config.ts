@@ -55,6 +55,13 @@ const nextConfig: NextConfig = {
           { key: 'Service-Worker-Allowed', value: '/' },
         ],
       },
+      {
+        // Text recognition files for the UTR reader (scripts/copy-ocr-assets.mjs).
+        // The folder is named after the tesseract.js version, so a file never
+        // changes at the same URL: phones keep it after the first read.
+        source: '/ocr/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
       ...(isDev
         ? [
             {

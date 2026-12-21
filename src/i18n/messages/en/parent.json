@@ -245,6 +245,11 @@
       "afternoon": "Good afternoon, Parent!",
       "evening": "Good evening, Parent!"
     },
+    "greetingNamed": {
+      "morning": "Good morning, {name}!",
+      "afternoon": "Good afternoon, {name}!",
+      "evening": "Good evening, {name}!"
+    },
     "generalSubject": "General",
     "today": "Today",
     "attendanceAria": "Today's attendance: {status}. Open the attendance month.",
@@ -257,6 +262,8 @@
     "feesNoneAria": "No fees due. Open fees.",
     "feesDueAria": "{amount} rupees due. Open fees to pay.",
     "allPaid": "All paid",
+    "noFees": "No fees yet",
+    "feesNotSetAria": "No fees set up yet. Open fees.",
     "due": "due",
     "pay": "Pay"
   },

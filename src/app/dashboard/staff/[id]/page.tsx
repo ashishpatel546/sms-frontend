@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Pencil, UserMinus } from "lucide-react";
@@ -280,13 +281,12 @@ export default function ViewStaffPage() {
                                     <label htmlFor="exit-date" className="eyebrow text-[10px]">
                                         {t("exit.exitDate")} *
                                     </label>
-                                    <input
-                                        id="exit-date"
-                                        type="date"
+                                    <AppDatePicker
+                id="exit-date"
                                         required
                                         value={exitDate}
-                                        onChange={e => setExitDate(e.target.value)}
-                                        className="mt-1 block w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-[14px] text-ink focus:border-brand focus:ring-3 focus:ring-brand/16 focus:outline-none"
+                                        onChange={v => setExitDate(v)}
+                                        className="mt-1"
                                     />
                                 </div>
                                 <div className="flex justify-end gap-2 border-t border-line pt-4">

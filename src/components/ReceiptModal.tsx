@@ -430,12 +430,14 @@ export default function ReceiptModal({
                         {/* Beautiful Meta Info Cards */}
                         <div className="grid grid-cols-2 gap-4 text-sm mb-6">
                             <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex items-start gap-3">
-                                <div className="p-1.5 bg-slate-100 rounded-lg text-slate-500">
+                                {/* Icons give way on phones so the number fits on one line;
+                                    if it still cannot, it breaks at a hyphen, never mid-code. */}
+                                <div className="hidden sm:block p-1.5 bg-slate-100 rounded-lg text-slate-500">
                                     <Hash className="w-4 h-4" />
                                 </div>
-                                <div>
+                                <div className="min-w-0">
                                     <p className="text-slate-400 text-[10px] uppercase font-bold tracking-wider mb-0.5">{t("receiptNo")}</p>
-                                    <p className="font-bold font-mono text-slate-800 break-all text-sm leading-tight">
+                                    <p className="font-bold font-mono text-slate-800 break-words text-[13px] sm:text-sm leading-tight">
                                         {receiptData.receiptNumber
                                             ? receiptData.receiptNumber
                                             : <span className="text-slate-400 font-normal not-italic text-xs">{t("adjustmentRecord")}</span>
@@ -444,7 +446,7 @@ export default function ReceiptModal({
                                 </div>
                             </div>
 
-                            <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex items-start justify-end gap-3 text-right pr-6">
+                            <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm flex items-start justify-end gap-3 text-right sm:pr-6">
                                 <div>
                                     <p className="text-slate-400 text-[10px] uppercase font-bold tracking-wider mb-0.5 mt-0.5">{tc("field.date")}</p>
                                     <p className="font-semibold text-slate-800 text-sm leading-tight">
@@ -457,7 +459,7 @@ export default function ReceiptModal({
                                             : "—"}
                                     </p>
                                 </div>
-                                <div className="p-1.5 bg-emerald-50 rounded-lg text-emerald-600 shadow-sm">
+                                <div className="hidden sm:block p-1.5 bg-emerald-50 rounded-lg text-emerald-600 shadow-sm">
                                     <CalendarDays className="w-4 h-4" />
                                 </div>
                             </div>

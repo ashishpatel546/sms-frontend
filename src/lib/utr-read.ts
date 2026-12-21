@@ -2,7 +2,7 @@
  * Reads the UTR (the 12-digit UPI reference) from a payment's success
  * screen: a screenshot the parent picks, or a camera photo of another
  * phone. Text recognition runs on the device (tesseract.js, loaded only
- * when used), so the picture never leaves the phone. The result only fills
+ * when used, from the portal's own /ocr files), so the picture never leaves the phone. The result only fills
  * the UTR box for the parent to check; it is never proof of payment, which
  * staff still confirm against the bank.
  */
@@ -66,14 +66,82 @@ function amountOnScreen(text: string, amount: number): boolean {
     return false;
 }
 
-/** Recognises the text in an image (a picked file, or a camera frame). */
+type OcrWorker = Awaited<ReturnType<typeof import('tesseract.js').createWorker>>;
+
+let workerPromise: Promise<OcrWorker> | null = null;
+let idleTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Free the engine (tens of MB) once the parent has stopped reading. */
+const IDLE_MS = 2 * 60_000;
+
+/**
+ * The recognition engine, started once and reused. Its files come from the
+ * portal itself (public/ocr, copied at build by scripts/copy-ocr-assets.mjs),
+ * not the jsdelivr CDN: on a parent's first read the CDN download was slow on
+ * mobile data and sometimes failed. A start that fails is forgotten, so the
+ * next call tries again.
+ */
+function getWorker(): Promise<OcrWorker> {
+    if (!workerPromise) {
+        workerPromise = (async () => {
+            const [{ createWorker, OEM }, { version }] = await Promise.all([
+                import('tesseract.js'),
+                import('tesseract.js/package.json'),
+            ]);
+            const base = `${window.location.origin}/ocr/${version}`;
+            return createWorker('eng', OEM.LSTM_ONLY, {
+                workerPath: `${base}/worker.min.js`,
+                corePath: base,
+                langPath: base,
+            });
+        })();
+        workerPromise.catch(() => {
+            workerPromise = null;
+        });
+    }
+    return workerPromise;
+}
+
+function scheduleRelease() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => {
+        const w = workerPromise;
+        workerPromise = null;
+        void w?.then((worker) => worker.terminate()).catch(() => {});
+    }, IDLE_MS);
+}
+
+/**
+ * Starts loading the engine without reading anything: called when the
+ * parent taps "Upload screenshot" or "Scan", so the download overlaps with
+ * picking the picture or framing the shot.
+ */
+export function prepareReader(): void {
+    clearTimeout(idleTimer);
+    getWorker().then(scheduleRelease, () => {});
+}
+
+/**
+ * Recognises the text in an image (a picked file, or a camera frame). A
+ * failure is retried once with a fresh engine (a dropped download, a worker
+ * the WebView killed in the background) before it reaches the parent.
+ */
 export async function readText(image: Blob | HTMLCanvasElement): Promise<string> {
-    const { createWorker } = await import('tesseract.js');
-    const worker = await createWorker('eng');
+    clearTimeout(idleTimer);
     try {
-        const { data } = await worker.recognize(image);
-        return data.text;
+        for (let attempt = 0; ; attempt++) {
+            try {
+                const worker = await getWorker();
+                const { data } = await worker.recognize(image);
+                return data.text;
+            } catch (e) {
+                const broken = workerPromise;
+                workerPromise = null;
+                void broken?.then((w) => w.terminate()).catch(() => {});
+                if (attempt >= 1) throw e;
+            }
+        }
     } finally {
-        void worker.terminate();
+        scheduleRelease();
     }
 }

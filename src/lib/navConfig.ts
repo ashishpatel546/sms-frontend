@@ -81,6 +81,13 @@ export interface NavItem {
    * slow request shows the full menu rather than flashing a truncated one.
    */
   featureFlag?: string | string[];
+  /**
+   * The school-ai feature behind an AI page (its `<FeatureGate feature>`). The
+   * AI plan says which roles may use each feature; an item the signed-in
+   * user's role cannot use is left out of the menu rather than leading to a
+   * "Not available for your role" page.
+   */
+  aiFeature?: string;
   /** Shows a "Beta" pill next to the label while the module is in beta. */
   beta?: boolean;
 }
@@ -89,6 +96,20 @@ export interface NavItem {
  * Is a nav item's module in the plan? An array of flags means "any of these" —
  * see the `featureFlag` docs above.
  */
+/**
+ * Whether the AI plan lets one of the user's AI roles use `feature`, by the
+ * same rule as FeatureGate: no role list, or no known roles, means allowed.
+ */
+export function aiRoleAllows(
+  feature: string | undefined,
+  access: { roles: string[]; featureRoles: Record<string, string[]> },
+): boolean {
+  if (!feature) return true;
+  const allowed = access.featureRoles[feature];
+  if (!Array.isArray(allowed) || allowed.length === 0 || access.roles.length === 0) return true;
+  return access.roles.some((r) => allowed.includes(r));
+}
+
 export function isNavItemUnlocked(
   featureFlag: string | string[] | undefined,
   features: Record<string, boolean>,
@@ -533,6 +554,7 @@ export const NAV_CONFIG: NavGroup[] = [
         href: '/dashboard/ai/chat',
         icon: Sparkles,
         featureFlag: 'ai_tools',
+        aiFeature: 'chat',
       },
       {
         id: 'ai-explain',
@@ -540,6 +562,7 @@ export const NAV_CONFIG: NavGroup[] = [
         href: '/dashboard/ai/explain',
         icon: Sparkles,
         featureFlag: 'ai_tools',
+        aiFeature: 'explain_topic',
       },
       {
         id: 'ai-quiz',
@@ -547,6 +570,7 @@ export const NAV_CONFIG: NavGroup[] = [
         href: '/dashboard/ai/quiz',
         icon: Sparkles,
         featureFlag: 'ai_tools',
+        aiFeature: 'practice_quiz',
       },
       {
         id: 'ai-learning-path',
@@ -554,6 +578,7 @@ export const NAV_CONFIG: NavGroup[] = [
         href: '/dashboard/ai/learning-path',
         icon: Sparkles,
         featureFlag: 'ai_tools',
+        aiFeature: 'learning_path',
       },
       {
         id: 'ai-lesson-plan',
@@ -561,6 +586,7 @@ export const NAV_CONFIG: NavGroup[] = [
         href: '/dashboard/ai/lesson-plan',
         icon: Sparkles,
         featureFlag: 'ai_tools',
+        aiFeature: 'lesson_plan',
       },
       {
         id: 'ai-question-paper',
@@ -568,6 +594,7 @@ export const NAV_CONFIG: NavGroup[] = [
         href: '/dashboard/ai/question-paper',
         icon: Sparkles,
         featureFlag: 'ai_tools',
+        aiFeature: 'question_paper',
       },
       {
         id: 'ai-worksheet',
@@ -575,6 +602,7 @@ export const NAV_CONFIG: NavGroup[] = [
         href: '/dashboard/ai/worksheet',
         icon: Sparkles,
         featureFlag: 'ai_tools',
+        aiFeature: 'worksheet',
       },
       {
         id: 'ai-assignment',
@@ -582,6 +610,7 @@ export const NAV_CONFIG: NavGroup[] = [
         href: '/dashboard/ai/assignment',
         icon: Sparkles,
         featureFlag: 'ai_tools',
+        aiFeature: 'assignment',
       },
       {
         id: 'ai-teacher-chat',
@@ -589,6 +618,7 @@ export const NAV_CONFIG: NavGroup[] = [
         href: '/dashboard/ai/teacher-chat',
         icon: Sparkles,
         featureFlag: 'ai_tools',
+        aiFeature: 'teacher_chat',
       },
       // ── All roles ───────────────────────────────────────────────────
       {

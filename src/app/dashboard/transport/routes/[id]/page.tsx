@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import dynamic from 'next/dynamic';
 import { useParams } from 'next/navigation';
 import useSWR from 'swr';
@@ -363,7 +364,7 @@ function RouteVehicleDialog({
               />
             </Field>
             <Field label={t('effectiveFrom')} required>
-              <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} required />
+              <AppDatePicker value={from} onChange={(v) => setFrom(v)} required />
             </Field>
             <Field label={t('reason')}>
               <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />

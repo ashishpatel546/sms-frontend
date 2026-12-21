@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { API_BASE_URL } from "@/lib/api";
@@ -409,8 +410,7 @@ export default function EditStaffPage() {
                             </div>
                             <div>
                                 <label className="block mb-1 text-sm font-medium text-gray-900">{t("form.dob")}</label>
-                                <input type="date" name="dateOfBirth" value={formData.dateOfBirth} onChange={handleChange} required
-                                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand/40 focus:border-brand block w-full p-2.5" />
+                                <AppDatePicker value={formData.dateOfBirth} onChange={(v) => setFormData(prev => ({ ...prev, dateOfBirth: v }))} required />
                             </div>
                             <div>
                                 <label className="block mb-1 text-sm font-medium text-gray-900">{t("form.bloodGroup")}</label>
@@ -579,13 +579,11 @@ export default function EditStaffPage() {
                             </div>
                             <div>
                                 <label className="block mb-1 text-sm font-medium text-gray-900">{t("form.joiningDate")} <span className="text-red-500">*</span></label>
-                                <input type="date" name="joiningDate" value={formData.joiningDate} onChange={handleChange} required
-                                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand/40 focus:border-brand block w-full p-2.5" />
+                                <AppDatePicker value={formData.joiningDate} onChange={(v) => setFormData(prev => ({ ...prev, joiningDate: v }))} required />
                             </div>
                             <div>
                                 <label className="block mb-1 text-sm font-medium text-gray-900">{t("form.exitDate")}</label>
-                                <input type="date" name="exitDate" value={formData.exitDate} onChange={handleChange}
-                                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand/40 focus:border-brand block w-full p-2.5" />
+                                <AppDatePicker value={formData.exitDate} onChange={(v) => setFormData(prev => ({ ...prev, exitDate: v }))} />
                             </div>
                         </div>
                     </div>

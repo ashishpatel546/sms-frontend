@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import { useLocale, useTranslations } from 'next-intl';
 import toast, { Toaster } from 'react-hot-toast';
 import { Smartphone } from 'lucide-react';
@@ -11,7 +12,7 @@ import { StatusChip } from '@/components/ui/StatusChip';
 import { Money } from '@/components/ui/Money';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { FilterBar, FilterField, Pagination, SearchInput } from '@/components/ui/FilterBar';
-import { Input, Select } from '@/components/ui/Field';
+import { Select } from '@/components/ui/Field';
 import { Note, Panel, PanelBody, PanelHeader } from '@/components/ui/Panel';
 import { Button } from '@/components/ui/button';
 import {
@@ -301,10 +302,10 @@ export default function OnlinePaymentsPage() {
                                 </Select>
                             </FilterField>
                             <FilterField label={t('from')} width="md" className="flex-1 sm:flex-none">
-                                <Input type="date" value={from} max={to || undefined} onChange={(e) => { setFrom(e.target.value); setPage(1); }} />
+                                <AppDatePicker value={from} max={to || undefined} onChange={(v) => { setFrom(v); setPage(1); }} />
                             </FilterField>
                             <FilterField label={t('to')} width="md" className="flex-1 sm:flex-none">
-                                <Input type="date" value={to} min={from || undefined} onChange={(e) => { setTo(e.target.value); setPage(1); }} />
+                                <AppDatePicker value={to} min={from || undefined} onChange={(v) => { setTo(v); setPage(1); }} />
                             </FilterField>
                         </FilterBar>
                     }

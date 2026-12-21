@@ -357,7 +357,10 @@ export async function authFetch(
     void res
       .clone()
       .json()
-      .then((body: { message?: string | string[] }) => {
+      .then((body: { message?: string | string[]; code?: string }) => {
+        // Not a refusal the user can act on here: the page explains it in
+        // place (My Attendance offers a super admin "Add my staff profile").
+        if (body?.code === 'NO_STAFF_PROFILE') return;
         const message = Array.isArray(body?.message)
           ? body.message[0]
           : body?.message;

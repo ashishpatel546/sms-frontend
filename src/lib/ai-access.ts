@@ -63,11 +63,17 @@ const DEFAULT: AiAccess = {
   unreachable: false,
 };
 
-export function useAiAccess(): AiAccess & { refetch: () => void } {
+/**
+ * @param enabled When false nothing is fetched and `loading` stays true: the
+ *   sidebar passes the school's `ai_tools` flag, so schools without AI never
+ *   call the AI service.
+ */
+export function useAiAccess(enabled = true): AiAccess & { refetch: () => void } {
   const [access, setAccess] = useState<AiAccess>(DEFAULT);
   const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
+    if (!enabled) return;
     const cached = readCache();
     if (cached) {
       setAccess({ ...cached, loading: false });
@@ -103,7 +109,7 @@ export function useAiAccess(): AiAccess & { refetch: () => void } {
         // device, or auth failed). Never cached — the next mount retries.
         setAccess({ ...DEFAULT, loading: false, unreachable: true });
       });
-  }, [retryCount]);
+  }, [retryCount, enabled]);
 
   const refetch = () => {
     // A manual retry forces a fully fresh check — drop any cached

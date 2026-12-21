@@ -116,8 +116,8 @@ function LibraryFeesReportSection() {
                 </div>
             )}
             <div className="flex flex-wrap gap-2">
-                <input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} className="border border-gray-300 rounded-lg text-sm p-2 bg-gray-50" />
-                <input type="date" value={toDate} onChange={e => setToDate(e.target.value)} className="border border-gray-300 rounded-lg text-sm p-2 bg-gray-50" />
+                <AppDatePicker value={fromDate} onChange={v => setFromDate(v)} className="w-44" />
+                <AppDatePicker value={toDate} onChange={v => setToDate(v)} className="w-44" />
                 <button onClick={() => load(1)} className="px-4 py-2 rounded-lg bg-lime-600 text-white text-sm hover:bg-lime-700">{tc('action.search')}</button>
                 <button onClick={downloadCsv} className="flex items-center gap-1.5 px-4 py-2 rounded-lg border border-slate-300 text-sm hover:bg-slate-100">
                     <Download className="w-4 h-4" /> {t('library.exportCsv')}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import { API_BASE_URL } from "@/lib/api";
 import { getUser, authFetch } from "@/lib/auth";
 import { useRbac } from "@/lib/rbac";
@@ -512,11 +513,9 @@ export default function AttendancePage() {
                 <form className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     <div>
                         <label className="block mb-2 text-sm font-medium text-gray-900">{tc("field.date")}</label>
-                        <input
-                            type="date"
+                        <AppDatePicker
                             value={selectedDate}
-                            onChange={(e) => setSelectedDate(e.target.value)}
-                            className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand/40 focus:border-brand block w-full p-2.5"
+                            onChange={(v) => setSelectedDate(v)}
                             required
                         />
                     </div>
@@ -740,7 +739,7 @@ export default function AttendancePage() {
                                 <table className="w-full text-sm text-left text-gray-500">
                                     <thead className="text-xs text-gray-700 uppercase bg-gray-50">
                                         <tr>
-                                            <th scope="col" className="px-6 py-3 cursor-pointer hover:bg-gray-200 transition-colors group select-none" onClick={() => handleSort('id')}>
+                                            <th scope="col" className="hidden sm:table-cell px-6 py-3 cursor-pointer hover:bg-gray-200 transition-colors group select-none" onClick={() => handleSort('id')}>
                                                 <div className="flex items-center gap-1">
                                                     {t("page.colId")} 
                                                     <span className="text-gray-400 text-xs">
@@ -748,7 +747,7 @@ export default function AttendancePage() {
                                                     </span>
                                                 </div>
                                             </th>
-                                            <th scope="col" className="px-6 py-3 cursor-pointer hover:bg-gray-200 transition-colors group select-none" onClick={() => handleSort('rollNo')}>
+                                            <th scope="col" className="px-2 sm:px-6 py-3 cursor-pointer hover:bg-gray-200 transition-colors group select-none" onClick={() => handleSort('rollNo')}>
                                                 <div className="flex items-center gap-1">
                                                     {tc("field.rollNo")} 
                                                     <span className="text-gray-400 text-xs">
@@ -756,7 +755,7 @@ export default function AttendancePage() {
                                                     </span>
                                                 </div>
                                             </th>
-                                            <th scope="col" className="px-6 py-3 cursor-pointer hover:bg-gray-200 transition-colors group select-none" onClick={() => handleSort('firstName')}>
+                                            <th scope="col" className="px-2 sm:px-6 py-3 cursor-pointer hover:bg-gray-200 transition-colors group select-none" onClick={() => handleSort('firstName')}>
                                                 <div className="flex items-center gap-1">
                                                     {tc("field.name")} 
                                                     <span className="text-gray-400 text-xs">
@@ -764,9 +763,9 @@ export default function AttendancePage() {
                                                     </span>
                                                 </div>
                                             </th>
-                                            <th scope="col" className="px-6 py-3 text-center">{tc("field.status")}</th>
-                                            <th scope="col" className="px-6 py-3">{tc("field.remarks")}</th>
-                                            <th scope="col" className="px-6 py-3 text-center">{t("page.colAttendance")}</th>
+                                            <th scope="col" className="px-2 sm:px-6 py-3 text-center">{tc("field.status")}</th>
+                                            <th scope="col" className="px-2 sm:px-6 py-3">{tc("field.remarks")}</th>
+                                            <th scope="col" className="px-2 sm:px-6 py-3 text-center">{t("page.colAttendance")}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -774,13 +773,13 @@ export default function AttendancePage() {
                                             const record = attendanceRecords[student.id] || { status: 'PRESENT', remarks: '' };
                                             return (
                                                 <tr key={student.id} className="bg-white border-b hover:bg-gray-50 transition-colors">
-                                                    <td className="px-6 py-4 font-medium text-blue-600 whitespace-nowrap">
+                                                    <td className="hidden sm:table-cell px-6 py-4 font-medium text-blue-600 whitespace-nowrap">
                                                         {student.id}
                                                     </td>
-                                                    <td className="px-6 py-4 font-bold text-gray-600 whitespace-nowrap">
+                                                    <td className="px-2 sm:px-6 py-4 font-bold text-gray-600 whitespace-nowrap">
                                                         {student.rollNo || '-'}
                                                     </td>
-                                                    <td className="px-6 py-4 font-medium text-gray-900">
+                                                    <td className="px-2 sm:px-6 py-4 font-medium text-gray-900">
                                                         <button
                                                             onClick={(e) => { e.preventDefault(); openStudentModal(student.id); }}
                                                             className="hover:underline text-blue-600 hover:text-blue-800 text-left"
@@ -788,13 +787,14 @@ export default function AttendancePage() {
                                                             {student.firstName} {student.lastName}
                                                         </button>
                                                     </td>
-                                                    <td className="px-6 py-4 text-center">
-                                                        <div className="inline-flex rounded-md shadow-sm" role="group">
+                                                    <td className="px-2 sm:px-6 py-4 text-center">
+                                                        {/* Two rows of three on a phone, so all six fit beside the name; one joined row from sm up. */}
+                                                        <div className="inline-grid grid-cols-[repeat(3,auto)] gap-1 sm:inline-flex sm:gap-0 rounded-md sm:shadow-sm" role="group">
                                                             <button
                                                                 type="button"
                                                                 disabled={disableEdit}
                                                                 onClick={() => handleStatusChange(student.id, 'PRESENT')}
-                                                                className={`px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-s-lg focus:z-10 focus:ring-2 ${record.status === 'PRESENT' ? 'bg-green-500 text-white border-green-500' : 'bg-white text-gray-900 hover:bg-gray-100 hover:text-blue-700'
+                                                                className={`min-w-9 px-2 sm:px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-md sm:rounded-none sm:rounded-s-lg focus:z-10 focus:ring-2 ${record.status === 'PRESENT' ? 'bg-green-500 text-white border-green-500' : 'bg-white text-gray-900 hover:bg-gray-100 hover:text-blue-700'
                                                                     } ${disableEdit ? 'opacity-50 cursor-not-allowed' : ''}`}
                                                             >
                                                                 P
@@ -803,7 +803,7 @@ export default function AttendancePage() {
                                                                 type="button"
                                                                 disabled={disableEdit}
                                                                 onClick={() => handleStatusChange(student.id, 'ABSENT')}
-                                                                className={`px-3 py-1.5 text-xs font-medium border border-gray-200 focus:z-10 focus:ring-2 ${record.status === 'ABSENT' ? 'bg-red-500 text-white border-red-500' : 'bg-white text-gray-900 hover:bg-gray-100 hover:text-blue-700'
+                                                                className={`min-w-9 px-2 sm:px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-md sm:rounded-none focus:z-10 focus:ring-2 ${record.status === 'ABSENT' ? 'bg-red-500 text-white border-red-500' : 'bg-white text-gray-900 hover:bg-gray-100 hover:text-blue-700'
                                                                     } ${disableEdit ? 'opacity-50 cursor-not-allowed' : ''}`}
                                                             >
                                                                 A
@@ -812,7 +812,7 @@ export default function AttendancePage() {
                                                                 type="button"
                                                                 disabled={disableEdit}
                                                                 onClick={() => handleStatusChange(student.id, 'LEAVE')}
-                                                                className={`px-3 py-1.5 text-xs font-medium border border-gray-200 focus:z-10 focus:ring-2 ${record.status === 'LEAVE' ? 'bg-blue-500 text-white border-blue-500' : 'bg-white text-gray-900 hover:bg-gray-100 hover:text-blue-700'
+                                                                className={`min-w-9 px-2 sm:px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-md sm:rounded-none focus:z-10 focus:ring-2 ${record.status === 'LEAVE' ? 'bg-blue-500 text-white border-blue-500' : 'bg-white text-gray-900 hover:bg-gray-100 hover:text-blue-700'
                                                                     } ${disableEdit ? 'opacity-50 cursor-not-allowed' : ''}`}
                                                             >
                                                                 L
@@ -821,7 +821,7 @@ export default function AttendancePage() {
                                                                 type="button"
                                                                 disabled={disableEdit}
                                                                 onClick={() => handleStatusChange(student.id, 'LATE')}
-                                                                className={`px-3 py-1.5 text-xs font-medium border border-gray-200 focus:z-10 focus:ring-2 ${record.status === 'LATE' ? 'bg-yellow-400 text-white border-yellow-400' : 'bg-white text-gray-900 hover:bg-gray-100 hover:text-blue-700'
+                                                                className={`min-w-9 px-2 sm:px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-md sm:rounded-none focus:z-10 focus:ring-2 ${record.status === 'LATE' ? 'bg-yellow-400 text-white border-yellow-400' : 'bg-white text-gray-900 hover:bg-gray-100 hover:text-blue-700'
                                                                     } ${disableEdit ? 'opacity-50 cursor-not-allowed' : ''}`}
                                                             >
                                                                 LT
@@ -830,7 +830,7 @@ export default function AttendancePage() {
                                                                 type="button"
                                                                 disabled={disableEdit}
                                                                 onClick={() => handleStatusChange(student.id, 'HALF_DAY')}
-                                                                className={`px-3 py-1.5 text-xs font-medium border border-gray-200 focus:z-10 focus:ring-2 ${record.status === 'HALF_DAY' ? 'bg-purple-500 text-white border-purple-500' : 'bg-white text-gray-900 hover:bg-gray-100 hover:text-blue-700'
+                                                                className={`min-w-9 px-2 sm:px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-md sm:rounded-none focus:z-10 focus:ring-2 ${record.status === 'HALF_DAY' ? 'bg-purple-500 text-white border-purple-500' : 'bg-white text-gray-900 hover:bg-gray-100 hover:text-blue-700'
                                                                     } ${disableEdit ? 'opacity-50 cursor-not-allowed' : ''}`}
                                                             >
                                                                 HD
@@ -839,14 +839,14 @@ export default function AttendancePage() {
                                                                 type="button"
                                                                 disabled={disableEdit}
                                                                 onClick={() => handleStatusChange(student.id, 'HOLIDAY')}
-                                                                className={`px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-e-lg focus:z-10 focus:ring-2 ${record.status === 'HOLIDAY' ? 'bg-sky-500 text-white border-sky-500' : 'bg-white text-gray-900 hover:bg-gray-100 hover:text-blue-700'
+                                                                className={`min-w-9 px-2 sm:px-3 py-1.5 text-xs font-medium border border-gray-200 rounded-md sm:rounded-none sm:rounded-e-lg focus:z-10 focus:ring-2 ${record.status === 'HOLIDAY' ? 'bg-sky-500 text-white border-sky-500' : 'bg-white text-gray-900 hover:bg-gray-100 hover:text-blue-700'
                                                                     } ${disableEdit ? 'opacity-50 cursor-not-allowed' : ''}`}
                                                             >
                                                                 HL
                                                             </button>
                                                         </div>
                                                     </td>
-                                                    <td className="px-6 py-4">
+                                                    <td className="px-2 sm:px-6 py-4">
                                                         <input
                                                             type="text"
                                                             value={record.remarks}
@@ -856,7 +856,7 @@ export default function AttendancePage() {
                                                             className={`bg-gray-50 border border-gray-300 text-gray-900 text-xs rounded-lg focus:ring-brand/40 focus:border-brand block w-full p-2 ${disableEdit ? 'opacity-50 cursor-not-allowed' : ''}`}
                                                         />
                                                     </td>
-                                                    <td className="px-6 py-4 text-center">
+                                                    <td className="px-2 sm:px-6 py-4 text-center">
                                                         <button
                                                             onClick={(e) => { 
                                                                 e.preventDefault(); 

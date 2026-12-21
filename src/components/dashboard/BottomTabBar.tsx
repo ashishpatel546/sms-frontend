@@ -40,7 +40,7 @@ export function BottomTabBar({ onMoreClick, onPlusClick }: BottomTabBarProps) {
     return (
         <nav
             aria-label={t("chrome.primaryNav")}
-            className="fixed right-0 bottom-0 left-0 z-50 border-t border-line bg-surface-glass pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_-2px_rgba(16,23,40,0.08)] backdrop-blur-xl md:hidden"
+            className="fixed right-0 bottom-0 left-0 z-45 border-t border-line bg-surface-glass pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_-2px_rgba(16,23,40,0.08)] backdrop-blur-xl md:hidden"
         >
             <div className="relative flex h-15 items-stretch justify-between px-1">
                 <Tab href="/dashboard" label={t("tab.home")} icon={LayoutDashboard} active={isActive("/dashboard")} />

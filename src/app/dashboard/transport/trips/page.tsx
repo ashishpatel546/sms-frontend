@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import useSWR from 'swr';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -11,7 +12,7 @@ import { INTL_LOCALE } from '@/i18n/config';
 import { PageBody, PageHeader, PageShell } from '@/components/ui/PageHeader';
 import { Column, DataTable, TableCount } from '@/components/ui/DataTable';
 import { FilterBar, FilterField } from '@/components/ui/FilterBar';
-import { Input, Select } from '@/components/ui/Field';
+import { Select } from '@/components/ui/Field';
 import { Button } from '@/components/ui/button';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { useFormatDate } from '@/components/transport/format';
@@ -94,10 +95,10 @@ export default function TripLogPage() {
       <PageBody>
         <FilterBar>
           <FilterField label={t('from')} width="md">
-            <Input type="date" value={from} max={to} onChange={(e) => { setFrom(e.target.value); setPage(1); }} />
+            <AppDatePicker value={from} max={to} onChange={(v) => { setFrom(v); setPage(1); }} />
           </FilterField>
           <FilterField label={t('to')} width="md">
-            <Input type="date" value={to} min={from} max={todayIst()} onChange={(e) => { setTo(e.target.value); setPage(1); }} />
+            <AppDatePicker value={to} min={from} max={todayIst()} onChange={(v) => { setTo(v); setPage(1); }} />
           </FilterField>
           <FilterField label={t('route')} width="md">
             <Select value={routeId} onChange={(e) => { setRouteId(e.target.value ? Number(e.target.value) : ''); setPage(1); }}>

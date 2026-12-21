@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import { useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import { useLocale, useTranslations } from 'next-intl';
@@ -91,10 +92,10 @@ export default function SalesRegisterPage() {
           {/* md, not sm: a date input needs ~150px for its own text — at
               112px the value clips inside the box even on a laptop. */}
           <FilterField label={tc('field.from')} width="md">
-            <Input type="date" value={fromDate} onChange={(e) => { setFromDate(e.target.value); setPage(1); }} />
+            <AppDatePicker value={fromDate} onChange={(v) => { setFromDate(v); setPage(1); }} />
           </FilterField>
           <FilterField label={tc('field.to')} width="md">
-            <Input type="date" value={toDate} onChange={(e) => { setToDate(e.target.value); setPage(1); }} />
+            <AppDatePicker value={toDate} onChange={(v) => { setToDate(v); setPage(1); }} />
           </FilterField>
         </FilterBar>
 

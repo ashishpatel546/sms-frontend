@@ -10,6 +10,7 @@ import { QuickAccessGrid } from "./QuickAccessGrid";
 import { AnnouncementBanner } from "./AnnouncementBanner";
 import { RecentUpdates } from "./RecentUpdates";
 import type { SectionKey } from "../sectionStyle";
+import { getUser } from "@/lib/auth";
 
 /* ═══════════════════════════════════════════════════════════════════════════
    TODAY
@@ -51,6 +52,9 @@ interface HomeworkRow {
   message: string;
   worksheetFileName?: string | null;
 }
+
+/** The session does not change while this page is open. */
+const noSubscribe = () => () => {};
 
 /** Key under `parent.today.greeting`. */
 function greeting(hour: number): "morning" | "afternoon" | "evening" {
@@ -100,6 +104,20 @@ export const HomeSection = ({ studentId, academicYearString, onChangeSection }: 
   }, [allHolidays, todayStr, todayRec]);
 
   const totalDue = Number(feesData?.totalDue ?? 0);
+  // No month or one-time fee with an amount: the school has not set this
+  // child's fees up yet, which is not the same as "all paid".
+  const feesNotSet =
+    !!feesData &&
+    !((feesData.months as { amount?: number }[] | undefined) ?? []).some((m) => Number(m.amount) > 0) &&
+    !(Number(feesData.oneTimeFees?.amount) > 0);
+
+  // The parent's first name from their session. It lives in localStorage, so
+  // the server render (and hydration) use the plain greeting.
+  const parentName = React.useSyncExternalStore(
+    noSubscribe,
+    () => getUser()?.firstName?.trim() || null,
+    () => null,
+  );
   const todayHomework = React.useMemo<HomeworkRow[]>(
     () => (homeworkItems as HomeworkRow[] | undefined) ?? [],
     [homeworkItems],
@@ -120,7 +138,9 @@ export const HomeSection = ({ studentId, academicYearString, onChangeSection }: 
       {/* ── Who this is and when ─────────────────────────────────────────── */}
       <div>
         <h2 className="font-display text-[17px] leading-tight font-bold text-ink">
-          {t(`greeting.${greeting(now.getHours())}`)}
+          {parentName
+            ? t(`greetingNamed.${greeting(now.getHours())}`, { name: parentName })
+            : t(`greeting.${greeting(now.getHours())}`)}
         </h2>
         <p className="tabular mt-0.5 text-[11.5px] font-medium text-ink-muted">
           {now.toLocaleDateString(INTL_LOCALE[locale as keyof typeof INTL_LOCALE], {
@@ -153,6 +173,7 @@ export const HomeSection = ({ studentId, academicYearString, onChangeSection }: 
         />
         <TodayFeesTile
           totalDue={totalDue}
+          notSet={feesNotSet}
           isLoading={isFeesLoading}
           onOpen={() => onChangeSection('fees')}
         />

@@ -185,8 +185,8 @@ export default function ParentProfilePage() {
     if (!user) return null;
 
     return (
-        <div className="max-w-4xl mx-auto">
-            <h1 className="font-display text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em] text-ink">{t("title")}</h1>
+        <div className="max-w-4xl mx-auto px-4 py-6">
+            <h1 className="font-display text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em] text-ink mb-4">{t("title")}</h1>
 
             {/* Sign Out card — quick logout for the current device.
                 Works on tenant-aware logout() helper (clears tokens for this user only). */}

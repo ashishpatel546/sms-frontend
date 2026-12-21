@@ -2,6 +2,7 @@ import React from "react";
 import { Document, Page, View, Text, Image, StyleSheet, pdf } from "@react-pdf/renderer";
 import { ComponentSnapshotItem, PayrollEntry } from "./hr-api";
 import { SchoolInfo, getSchoolLogoDataUrl } from "./useSchoolInfo";
+import { toPdfSafeLogo } from "./id-card-api";
 
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 
@@ -257,7 +258,8 @@ export async function generateSalarySlipPdf(
   // endpoint huge); fetch it here, at generation time, where it's needed.
   let schoolInfo = opts?.schoolInfo;
   if (schoolInfo && !schoolInfo.logoDataUrl) {
-    const logoDataUrl = await getSchoolLogoDataUrl();
+    // Shrunk first: an uploaded logo can be a 2 MB photo-sized file.
+    const logoDataUrl = await toPdfSafeLogo(await getSchoolLogoDataUrl());
     if (logoDataUrl) schoolInfo = { ...schoolInfo, logoDataUrl };
   }
 

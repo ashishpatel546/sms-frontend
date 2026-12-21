@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import toast, { Toaster } from "react-hot-toast";
@@ -328,8 +329,15 @@ export default function VisitorsPage() {
                     <option value="">{t("list.allPurposes")}</option>
                     {PURPOSES.map(p => <option key={p} value={p}>{t(`purpose.${p}`)}</option>)}
                 </select>
-                <input type="date" value={fFrom} onChange={e => setFFrom(e.target.value)} className={inputCls} title={t("list.fromDate")} />
-                <input type="date" value={fTo} onChange={e => setFTo(e.target.value)} className={inputCls} title={t("list.toDate")} />
+                {/* Visible captions: an empty date box shows nothing on a phone, and a title tooltip never appears there. */}
+                <label className="flex flex-col gap-0.5 text-[11px] font-medium text-ink-muted">
+                    {t("list.fromDate")}
+                    <AppDatePicker value={fFrom} onChange={v => setFFrom(v)} className="w-44" />
+                </label>
+                <label className="flex flex-col gap-0.5 text-[11px] font-medium text-ink-muted">
+                    {t("list.toDate")}
+                    <AppDatePicker value={fTo} onChange={v => setFTo(v)} className="w-44" />
+                </label>
                 <button onClick={() => load(1)}
                     className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm">
                     <Search className="w-4 h-4" /> {tc("action.search")}

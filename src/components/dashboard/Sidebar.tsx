@@ -8,7 +8,8 @@ import { useTranslations } from "next-intl";
 import { useRoleLabel } from "@/i18n/useRoleLabel";
 import { ChevronDown, ChevronRight, Lock, LogOut, User, X } from "lucide-react";
 import { GetNativeAppLink } from "@/components/GetNativeApp";
-import { NAV_CONFIG, isNavItemUnlocked } from "@/lib/navConfig";
+import { NAV_CONFIG, aiRoleAllows, isNavItemUnlocked } from "@/lib/navConfig";
+import { useAiAccess } from "@/lib/ai-access";
 import { useRbac } from "@/lib/rbac";
 import { useSchoolFeatures } from "@/lib/useSchoolFeatures";
 import { useSchoolInfo } from "@/lib/useSchoolInfo";
@@ -47,6 +48,8 @@ export function Sidebar({ collapsed, isMobileOpen, onMobileClose }: SidebarProps
     const pathname = usePathname();
     const rbac = useRbac();
     const { features, status: featureStatus } = useSchoolFeatures();
+    // Which AI features the user's role may use; fetched only for AI schools.
+    const aiAccess = useAiAccess(features.ai_tools === true);
     const school = useSchoolInfo();
     // Prefer the S3 URL for fast loading; the data-url is only for PDF generation.
     const logoSrc = school?.logoUrl || school?.logoDataUrl || null;
@@ -203,6 +206,8 @@ export function Sidebar({ collapsed, isMobileOpen, onMobileClose }: SidebarProps
                                 return !item.rbacKey || Boolean((rbac as any)[item.rbacKey]);
                             }
                             if (item.rbacKey && !(rbac as any)[item.rbacKey]) return false;
+                            // An AI page this role cannot use (e.g. the student tutor for a teacher).
+                            if (item.aiFeature && !aiAccess.loading && !aiRoleAllows(item.aiFeature, aiAccess)) return false;
                             return true;
                         });
                         if (!visibleItems.length) return null;

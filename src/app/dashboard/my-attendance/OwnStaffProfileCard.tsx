@@ -12,7 +12,7 @@ import { AppDatePicker } from "@/components/ui/AppDatePicker";
 
 interface Designation {
   id: number;
-  name: string;
+  title: string;
 }
 
 type ServerError = { info?: { message?: string | string[] } };
@@ -79,7 +79,7 @@ export function OwnStaffProfileCard({ onCreated }: { onCreated: () => void }) {
           <select value={designationId} onChange={(e) => setDesignationId(e.target.value)} className={`${field} mt-1`}>
             <option value="">{ts("form.selectDesignation")}</option>
             {designations.map((d) => (
-              <option key={d.id} value={d.id}>{d.name}</option>
+              <option key={d.id} value={d.id}>{d.title}</option>
             ))}
           </select>
         </label>
