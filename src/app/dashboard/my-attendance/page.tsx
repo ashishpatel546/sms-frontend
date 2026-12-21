@@ -76,6 +76,11 @@ function findHolidayFor(dateStr: string, holidays: HolidayInfo[]): HolidayInfo |
 }
 
 /** Calculates duration between two HH:mm:ss strings. Returns "HH:MM:SS" or null. */
+/** Today's card already names the date, so only the clock time ("5:21 pm"). */
+function clockTime(val?: string | null): string {
+  return val?.includes("T") ? dayjs(val).format("h:mm a") : formatTime(val);
+}
+
 function calcDuration(checkIn?: string, checkOut?: string): string | null {
   if (!checkIn || !checkOut) return null;
   const inMs = checkIn.includes("T") ? dayjs(checkIn).valueOf() : dayjs("1970-01-01T" + checkIn).valueOf();
@@ -359,7 +364,7 @@ export default function MyAttendancePage() {
         { title: tm("app.promptTitle"), subtitle: tm("app.promptCheckIn") },
         (p) => {
           setCheckInAccuracy(p.accuracy);
-          setCheckInMsg(p.inside ? tm("app.insideZone") : tm("app.findingPrecise"));
+          setCheckInMsg(p.confirming ? tm("app.confirmOnPhone") : p.inside ? tm("app.insideZone") : tm("app.findingPrecise"));
         },
       );
       proof = r.proof;
@@ -400,7 +405,7 @@ export default function MyAttendancePage() {
         { title: tm("app.promptTitle"), subtitle: tm("app.promptCheckOut") },
         (p) => {
           setCheckOutAccuracy(p.accuracy);
-          setCheckOutMsg(p.inside ? tm("app.insideZone") : tm("app.findingPrecise"));
+          setCheckOutMsg(p.confirming ? tm("app.confirmOnPhone") : p.inside ? tm("app.insideZone") : tm("app.findingPrecise"));
         },
       );
       proof = r.proof;
@@ -545,8 +550,8 @@ export default function MyAttendancePage() {
                   </span>
                 )}
                 <span className="text-xs text-gray-500">{tm("via", { method: t(`method.${todayRecord.method as AttendanceMethod}`) })}</span>
-                {todayRecord.checkInTime && <span className="text-xs text-gray-500">· {tm("inTime", { time: formatTime(todayRecord.checkInTime) })}</span>}
-                {todayRecord.checkOutTime && <span className="text-xs text-gray-500">{tm("outTime", { time: formatTime(todayRecord.checkOutTime) })}</span>}
+                {todayRecord.checkInTime && <span className="text-xs text-gray-500">· {tm("inTime", { time: clockTime(todayRecord.checkInTime) })}</span>}
+                {todayRecord.checkOutTime && <span className="text-xs text-gray-500">· {tm("outTime", { time: clockTime(todayRecord.checkOutTime) })}</span>}
               </div>
             ) : null}
             {todayRecord?.isLate && (

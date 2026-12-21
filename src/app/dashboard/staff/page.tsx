@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import Link from "next/link";
 import Table from "../../../components/Table";
 import { API_BASE_URL } from "@/lib/api";
@@ -618,12 +619,10 @@ export default function TeachersPage() {
                         <form onSubmit={handleConfirmExit} className="space-y-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">{t("exit.exitDate")} <span className="text-red-500">*</span></label>
-                                <input
-                                    type="date"
+                                <AppDatePicker
                                     required
                                     value={exitDate}
-                                    onChange={e => setExitDate(e.target.value)}
-                                    className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-brand/40 focus:border-brand block w-full p-2.5"
+                                    onChange={v => setExitDate(v)}
                                 />
                             </div>
 

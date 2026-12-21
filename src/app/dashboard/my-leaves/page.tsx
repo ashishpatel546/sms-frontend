@@ -5,6 +5,8 @@ import { hrApi, StaffLeaveBalance, StaffLeaveApplication, StaffLeavePolicy } fro
 import toast, { Toaster } from "react-hot-toast";
 import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import { useTranslations } from "next-intl";
+import { useRbac } from "@/lib/rbac";
+import { OwnStaffProfileCard } from "../my-attendance/OwnStaffProfileCard";
 
 const now = new Date();
 
@@ -23,6 +25,9 @@ export default function MyLeavesPage() {
   const [policies, setPolicies] = useState<StaffLeavePolicy[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  /** No staff profile is linked to this login (the balances call says 404). */
+  const [notStaff, setNotStaff] = useState(false);
+  const { isSuperAdmin } = useRbac();
 
   const [showApply, setShowApply] = useState(false);
   const [form, setForm] = useState({
@@ -36,6 +41,7 @@ export default function MyLeavesPage() {
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
+    setNotStaff(false);
     try {
       const [bal, apps, pols] = await Promise.allSettled([
         hrApi.leaves.myBalances(now.getFullYear()),
@@ -44,6 +50,8 @@ export default function MyLeavesPage() {
       ]);
       if (bal.status === "fulfilled") {
         setBalances(bal.value);
+      } else if ((bal.reason as { status?: number })?.status === 404) {
+        setNotStaff(true);
       } else {
         const msg =
           (bal.reason as any)?.info?.message ??
@@ -61,6 +69,13 @@ export default function MyLeavesPage() {
   }, [t]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Only the leave types this person can take. Their balances already leave
+  // out policies that do not apply to them (Maternity for men, Paternity for
+  // women), so listing every school policy offered leave they cannot have.
+  const applicablePolicies = balances.length
+    ? policies.filter((p) => balances.some((b) => b.leavePolicyId === p.id))
+    : policies;
 
   const handleApply = async () => {
     if (!form.leavePolicyId || !form.fromDate || !form.toDate || !form.reason) {
@@ -105,20 +120,29 @@ export default function MyLeavesPage() {
       <Toaster />
       <div className="flex items-center justify-between">
         <h1 className="font-display text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em] text-ink">{t("myLeaves.title")}</h1>
-        <button
-          onClick={() => setShowApply(true)}
-          className="bg-blue-600 text-white px-3 py-2 sm:px-4 rounded-lg text-sm font-medium hover:bg-blue-700"
-        >
-          {t("myLeaves.applyButton")}
-        </button>
+        {!notStaff && (
+          <button
+            onClick={() => setShowApply(true)}
+            className="bg-blue-600 text-white px-3 py-2 sm:px-4 rounded-lg text-sm font-medium hover:bg-blue-700"
+          >
+            {t("myLeaves.applyButton")}
+          </button>
+        )}
       </div>
 
-      <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 text-xs text-blue-800">
-        {t("myLeaves.note")}
-      </div>
-
+      {/* One notice when there is no staff profile (it used to be a standing
+          note plus the server's own message, saying the same thing twice). A
+          super admin can add their own profile here, as on My Attendance. */}
       {loading ? (
         <p className="text-sm text-gray-500">{tc("state.loading")}</p>
+      ) : notStaff ? (
+        isSuperAdmin ? (
+          <OwnStaffProfileCard onCreated={load} />
+        ) : (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800">
+            {t("myLeaves.note")}
+          </div>
+        )
       ) : loadError ? (
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800">
           {loadError}
@@ -149,7 +173,7 @@ export default function MyLeavesPage() {
         </div>
       )}
 
-      <div>
+      <div className={notStaff ? "hidden" : undefined}>
         <h2 className="font-semibold text-gray-800 mb-3 text-sm sm:text-base">{t("myLeaves.applications")}</h2>
         {loading ? (
           <p className="text-sm text-gray-500">{tc("state.loading")}</p>
@@ -232,7 +256,7 @@ export default function MyLeavesPage() {
                 className="w-full border rounded-lg px-3 py-2 text-sm mt-1"
               >
                 <option value="">{tc("state.selectPlaceholder")}</option>
-                {policies.map((p) => (
+                {applicablePolicies.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
               </select>

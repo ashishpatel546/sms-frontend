@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import useSWR from 'swr';
 import { useTranslations } from 'next-intl';
 import toast, { Toaster } from 'react-hot-toast';
@@ -302,7 +303,7 @@ function VehicleFormDialog({
               <FieldGrid>
                 {DOCS.map((d) => (
                   <Field key={d.key} label={tt(`document.${d.key}`)}>
-                    <Input type="date" value={form[d.field]} onChange={(e) => set(d.field, e.target.value)} />
+                    <AppDatePicker value={form[d.field]} onChange={(v) => set(d.field, v)} />
                   </Field>
                 ))}
               </FieldGrid>
@@ -522,7 +523,7 @@ function CrewChangeForm({
         </Field>
       )}
       <Field label={kind === 'end' ? t('lastDay') : t('effectiveFrom')} required>
-        <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        <AppDatePicker value={date} onChange={(v) => setDate(v)} required />
       </Field>
       <Field label={t('reason')}>
         <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />

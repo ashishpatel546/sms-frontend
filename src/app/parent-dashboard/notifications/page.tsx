@@ -8,6 +8,7 @@ import Link from "next/link";
 import { API_BASE_URL, fetcher } from "@/lib/api";
 import { Panel } from "@/components/ui/Panel";
 import { Skeleton } from "@/components/ui/skeleton";
+import { nativeApp, useNativeAppStatus } from "@/lib/native-app";
 
 interface AppNotification {
   id: string;
@@ -19,6 +20,11 @@ interface AppNotification {
 export default function NotificationsPage() {
   const t = useTranslations("parent.notifications");
   const locale = useLocale();
+  const tn = useTranslations("notifications");
+  // In the app with notifications off (the one-time prompt was dismissed or
+  // denied): parents have no bell, so offer it here.
+  const appStatus = useNativeAppStatus();
+  const appNotificationsOff = appStatus !== null && !appStatus.notifications;
   const { data: notifications, isLoading } = useSWR<AppNotification[]>(
     `${API_BASE_URL}/api/app-notifications`,
     fetcher,
@@ -42,6 +48,16 @@ export default function NotificationsPage() {
           <p className="text-xs text-ink-muted">{t("subtitle")}</p>
         </div>
       </div>
+
+      {appNotificationsOff && (
+        <button
+          onClick={() => nativeApp()?.enablePush()}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-brand-edge bg-brand/5 px-4 py-3 text-sm font-semibold text-brand transition-colors hover:bg-brand/10"
+        >
+          <Bell className="size-4" aria-hidden />
+          {tn("bell.enableApp")}
+        </button>
+      )}
 
       {/* Content */}
       {isLoading ? (

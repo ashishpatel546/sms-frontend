@@ -19,6 +19,19 @@ export function formatINR(
   return symbol ? `₹${body}` : body;
 }
 
+/**
+ * A rupee amount for reading: en-IN grouping, the ₹ symbol, and paise only
+ * when there are any (₹20,000 · ₹270.50). One shape for every amount on a
+ * screen, instead of "₹20000" next to "₹3,700.00".
+ */
+export function formatRupees(amount: number | string | null | undefined): string {
+  const n = typeof amount === 'string' ? Number(amount) : amount;
+  if (n === null || n === undefined || Number.isNaN(n)) return '—';
+  const paise = Math.round(Math.abs(n) * 100) % 100 !== 0;
+  const body = formatINR(Math.abs(n), { decimals: paise });
+  return `${n < 0 ? '-' : ''}₹${body}`;
+}
+
 /** 842500 → "8.43L", 12500000 → "1.25Cr". For stat tiles, never for ledgers. */
 export function formatINRShort(amount: number | null | undefined): string {
   const n = Number(amount);

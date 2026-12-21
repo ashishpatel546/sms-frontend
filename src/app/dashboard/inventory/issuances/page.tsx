@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import useSWR from 'swr';
 import { useTranslations } from 'next-intl';
 import toast, { Toaster } from 'react-hot-toast';
@@ -261,7 +262,7 @@ function IssueDialog({
             )}
 
             <Field label={t('dueDate')} hint={t('dueDateHint', { defaultDays: defaultLoanDays, maxDays: maxLoanDays })}>
-              <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} max={maxDate.toISOString().slice(0, 10)} />
+              <AppDatePicker value={dueDate} onChange={(v) => setDueDate(v)} max={maxDate.toISOString().slice(0, 10)} />
             </Field>
             <Field label={t('notes')}>
               <Input value={notes} onChange={(e) => setNotes(e.target.value)} />

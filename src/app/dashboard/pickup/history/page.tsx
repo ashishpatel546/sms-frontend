@@ -84,7 +84,7 @@ export default function PickupHistoryPage() {
             📋
           </div>
           <div>
-            <h1 className="font-display text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em] text-ink">{t("history.title")}</h1>
+            <h1 className="font-display text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em] text-white">{t("history.title")}</h1>
             <p className="text-slate-400 text-sm">{t("history.subtitle")}</p>
           </div>
         </div>

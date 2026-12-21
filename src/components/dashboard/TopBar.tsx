@@ -59,6 +59,9 @@ export function TopBar({ user, sidebarCollapsed, onToggleSidebar, onOpenMobileNa
     const pathname = usePathname();
     const { group, page } = useCrumb(pathname);
     const t = useTranslations("nav");
+    // Profile lives under the user menu, not in NAV_CONFIG, so name it here
+    // rather than letting it fall back to "Dashboard".
+    const onProfile = pathname === "/dashboard/profile" || pathname.startsWith("/dashboard/profile/");
     const roleLabel = useRoleLabel(user?.role);
 
     return (
@@ -112,7 +115,7 @@ export function TopBar({ user, sidebarCollapsed, onToggleSidebar, onOpenMobileNa
                             </>
                         )}
                         <li aria-hidden className="hidden text-ink-faint sm:block">/</li>
-                        <li className="truncate font-semibold text-ink" aria-current="page">{t(`item.${page}`)}</li>
+                        <li className="truncate font-semibold text-ink" aria-current="page">{onProfile ? t("chrome.profile") : t(`item.${page}`)}</li>
                     </ol>
                 </nav>
 

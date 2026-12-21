@@ -245,6 +245,11 @@
       "afternoon": "শুভ অপরাহ্ন, অভিভাবক!",
       "evening": "শুভ সন্ধ্যা, অভিভাবক!"
     },
+    "greetingNamed": {
+      "morning": "সুপ্রভাত, {name}!",
+      "afternoon": "শুভ অপরাহ্ন, {name}!",
+      "evening": "শুভ সন্ধ্যা, {name}!"
+    },
     "generalSubject": "সাধারণ",
     "today": "আজ",
     "attendanceAria": "আজকের উপস্থিতি: {status}। মাসের উপস্থিতি খুলুন।",
@@ -257,6 +262,8 @@
     "feesNoneAria": "কোনো ফি বকেয়া নেই। ফি খুলুন।",
     "feesDueAria": "{amount} টাকা বকেয়া। পেমেন্ট করতে ফি খুলুন।",
     "allPaid": "সব জমা",
+    "noFees": "এখনো কোনো ফি নেই",
+    "feesNotSetAria": "এখনো কোনো ফি ঠিক করা হয়নি। ফি খুলুন।",
     "due": "বকেয়া",
     "pay": "পেমেন্ট করুন"
   },

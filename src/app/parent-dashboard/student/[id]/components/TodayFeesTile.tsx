@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check } from 'lucide-react';
+import { Check, Minus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Money } from '@/components/ui/Money';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -15,18 +15,20 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 interface TodayFeesTileProps {
   totalDue: number;
+  /** The school has not set any fees for this child yet. */
+  notSet?: boolean;
   isLoading: boolean;
   onOpen: () => void;
 }
 
-export const TodayFeesTile = ({ totalDue, isLoading, onOpen }: TodayFeesTileProps) => {
+export const TodayFeesTile = ({ totalDue, notSet = false, isLoading, onOpen }: TodayFeesTileProps) => {
   const t = useTranslations('parent.today');
   const settled = totalDue <= 0;
 
   return (
     <button
       onClick={onOpen}
-      aria-label={settled ? t('feesNoneAria') : t('feesDueAria', { amount: totalDue })}
+      aria-label={notSet ? t('feesNotSetAria') : settled ? t('feesNoneAria') : t('feesDueAria', { amount: totalDue })}
       className={`flex min-h-33 w-full cursor-pointer flex-col items-center gap-1 rounded-xl border p-2.5 text-center shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-raised focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none ${
         settled ? 'border-line bg-surface hover:border-brand-edge' : 'border-accent-warn-edge bg-accent-warn-tint'
       }`}
@@ -35,6 +37,13 @@ export const TodayFeesTile = ({ totalDue, isLoading, onOpen }: TodayFeesTileProp
 
       {isLoading ? (
         <Skeleton className="mt-2 h-11 w-16 rounded-lg" />
+      ) : notSet ? (
+        <span className="mt-1.5 flex flex-col items-center gap-1">
+          <span className="grid size-9 place-items-center rounded-xl bg-surface-inset text-ink-muted">
+            <Minus className="size-4.5" strokeWidth={3} aria-hidden />
+          </span>
+          <span className="text-[11px] leading-tight font-semibold text-ink-muted">{t("noFees")}</span>
+        </span>
       ) : settled ? (
         <span className="mt-1.5 flex flex-col items-center gap-1">
           <span className="grid size-9 place-items-center rounded-xl bg-accent-success-tint text-accent-success-deep">

@@ -101,6 +101,15 @@ const COARSE_POINTER =
   window.matchMedia?.("(pointer: coarse)").matches;
 const HANDLE_RADIUS = COARSE_POINTER ? 12 : 7;
 
+/**
+ * On a touch screen the map sits inside a scrolling form and fills its width,
+ * so a map that pans under one finger leaves nowhere to scroll the form from:
+ * the page is stuck on the map. There, one finger scrolls the page and two
+ * fingers move and zoom the map (Leaflet's pinch also pans), as in most map
+ * embeds. Taps still place corners, and handles still drag with one finger.
+ */
+const GESTURE_PAN = COARSE_POINTER;
+
 /** Movement under this many pixels counts as a tap, not a drag. */
 const TAP_SLOP_PX = 8;
 
@@ -137,6 +146,9 @@ function makeDraggable(
     } catch {
       /* capture unavailable — dragging still works, just not past the edge */
     }
+    // Restored on release only if it was on: on a phone one-finger panning
+    // stays off (see GESTURE_PAN below), and a handle drag must not turn it on.
+    const wasPanning = map.dragging.enabled();
     map.dragging.disable();
 
     const startX = down.clientX;
@@ -168,7 +180,7 @@ function makeDraggable(
       el.removeEventListener("pointermove", onMove);
       el.removeEventListener("pointerup", onUp);
       el.removeEventListener("pointercancel", onUp);
-      map.dragging.enable();
+      if (wasPanning) map.dragging.enable();
       if (!moved) handlers.onTap?.();
     };
 
@@ -218,6 +230,9 @@ export default function ZoneBoundaryMap({
   /** Everything redrawn on each state change, kept apart from the basemap. */
   const overlayRef = useRef<L.LayerGroup | null>(null);
   const [basemap, setBasemap] = useState<BasemapKey>("esriSatellite");
+  const [showGestureHint, setShowGestureHint] = useState(false);
+  const hintTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(hintTimer.current), []);
 
   /**
    * Callbacks are read through a ref inside Leaflet handlers. Leaflet listeners
@@ -240,8 +255,32 @@ export default function ZoneBoundaryMap({
       // is how a boundary ends up covering the neighbourhood.
       minZoom: 15,
       zoomControl: true,
+      dragging: !GESTURE_PAN,
     });
     mapRef.current = map;
+
+    // One finger dragging across the map scrolls the page: say how to move it.
+    if (GESTURE_PAN) {
+      const el = containerRef.current;
+      let startY = 0;
+      let startX = 0;
+      el.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 1) {
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+        } else {
+          setShowGestureHint(false);
+        }
+      }, { passive: true });
+      el.addEventListener("touchmove", (e) => {
+        if (e.touches.length !== 1) return;
+        const t0 = e.touches[0];
+        if (Math.hypot(t0.clientX - startX, t0.clientY - startY) < TAP_SLOP_PX * 2) return;
+        setShowGestureHint(true);
+        clearTimeout(hintTimer.current);
+        hintTimer.current = setTimeout(() => setShowGestureHint(false), 1500);
+      }, { passive: true });
+    }
 
     tileRef.current = L.tileLayer(BASEMAPS.esriSatellite.url, {
       attribution: BASEMAPS.esriSatellite.attribution,
@@ -502,14 +541,25 @@ export default function ZoneBoundaryMap({
         )}
       </div>
 
-      <div
-        ref={containerRef}
-        // Taller on a phone than the old fixed height: a small map on a small
-        // screen is what made tracing feel impossible, and vertical space is
-        // the one thing a phone has.
-        className="h-[60vh] sm:h-95 max-h-130 w-full rounded-xl border border-gray-300 overflow-hidden z-0"
-        style={{ minHeight: 300 }}
-      />
+      <div className="relative">
+        <div
+          ref={containerRef}
+          // Tall enough on a phone to trace a campus (two fingers move and
+          // zoom it), short enough that the fields below are a scroll away.
+          className="h-[46vh] sm:h-95 max-h-130 w-full rounded-xl border border-gray-300 overflow-hidden z-0"
+          style={{ minHeight: 280 }}
+        />
+        {GESTURE_PAN && (
+          <div
+            aria-hidden
+            className={`pointer-events-none absolute inset-0 z-[500] grid place-items-center rounded-xl bg-black/45 px-6 text-center text-sm font-medium text-white transition-opacity duration-300 ${
+              showGestureHint ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            {t("zoneMap.twoFingerHint")}
+          </div>
+        )}
+      </div>
 
       {/* Undo/Start over live BELOW the map, and appear only once there is
           something to undo. Above it they would grow the toolbar on the first

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import { hrApi, StaffLeaveApplication, StaffLeaveBalance, StaffLeavePolicy, StaffLeaveStatus } from "@/lib/hr-api";
 import { useRbac } from "@/lib/rbac";
 import { getUser } from "@/lib/auth";
@@ -262,11 +263,11 @@ export default function StaffLeavesPage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium">{tc("field.from")}</label>
-                <input type="date" value={applyForm.fromDate} onChange={(e) => setApplyForm((f) => ({ ...f, fromDate: e.target.value }))} className="w-full border rounded-lg px-3 py-2 text-sm mt-1" />
+                <AppDatePicker value={applyForm.fromDate} onChange={(v) => setApplyForm((f) => ({ ...f, fromDate: v }))} className="mt-1" />
               </div>
               <div>
                 <label className="text-sm font-medium">{tc("field.to")}</label>
-                <input type="date" value={applyForm.toDate} onChange={(e) => setApplyForm((f) => ({ ...f, toDate: e.target.value }))} className="w-full border rounded-lg px-3 py-2 text-sm mt-1" />
+                <AppDatePicker value={applyForm.toDate} onChange={(v) => setApplyForm((f) => ({ ...f, toDate: v }))} className="mt-1" />
               </div>
             </div>
             <div>

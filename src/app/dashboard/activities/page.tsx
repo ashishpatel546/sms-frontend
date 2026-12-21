@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import { useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import toast, { Toaster } from 'react-hot-toast';
@@ -214,10 +215,10 @@ function CreateActivityDialog({
             </FieldGrid>
             <FieldGrid columns={2}>
               <Field label={tc('field.startDate')} required>
-                <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
+                <AppDatePicker value={startDate} onChange={(v) => setStartDate(v)} required />
               </Field>
               <Field label={tc('field.endDate')} hint={tc('state.optional')}>
-                <Input type="date" value={endDate} min={startDate || undefined} onChange={(e) => setEndDate(e.target.value)} />
+                <AppDatePicker value={endDate} min={startDate || undefined} onChange={(v) => setEndDate(v)} />
               </Field>
             </FieldGrid>
             <p className="text-[12px] text-ink-muted">

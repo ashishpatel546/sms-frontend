@@ -6,7 +6,7 @@ import { Camera, ImageUp, Loader2, ScanText, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Note } from '@/components/ui/Panel';
-import { findUtr, readText, type UtrReading } from '@/lib/utr-read';
+import { findUtr, prepareReader, readText, type UtrReading } from '@/lib/utr-read';
 
 type Outcome = { kind: 'read'; reading: UtrReading } | { kind: 'failed' } | { kind: 'noCamera' };
 
@@ -85,6 +85,7 @@ export default function UtrReader({
 
     const openCamera = async () => {
         setOutcome(null);
+        prepareReader();
         if (!navigator.mediaDevices?.getUserMedia) {
             setOutcome({ kind: 'noCamera' });
             return;
@@ -113,6 +114,7 @@ export default function UtrReader({
 
     const pickScreenshot = () => {
         stopCamera();
+        prepareReader();
         fileRef.current?.click();
     };
 

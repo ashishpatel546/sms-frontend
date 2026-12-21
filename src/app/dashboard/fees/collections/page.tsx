@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import Link from 'next/link';
 import useSWR from 'swr';
 import { useLocale, useTranslations } from 'next-intl';
@@ -20,7 +21,6 @@ import { StatGrid, StatTile } from '@/components/ui/StatTile';
 import { Money, formatINR, formatINRShort } from '@/components/ui/Money';
 import { DataTable, type Column } from '@/components/ui/DataTable';
 import { FilterField, SegmentedControl } from '@/components/ui/FilterBar';
-import { Input } from '@/components/ui/Field';
 import { Detail, DetailGrid, Note, Panel, PanelBody, PanelHeader } from '@/components/ui/Panel';
 import { Button } from '@/components/ui/button';
 import { CHART_CURSOR, CHART_GRID, CHART_TICK, CHART_TOOLTIP, categorical } from '@/lib/chartTokens';
@@ -215,25 +215,23 @@ export default function CollectionsPage() {
                     </div>
                     <div className="flex w-full gap-3 sm:w-auto">
                         <FilterField label={t('from')} width="md" className="flex-1 sm:flex-none">
-                            <Input
-                                type="date"
+                            <AppDatePicker
                                 value={range.from}
                                 max={range.to || undefined}
-                                onChange={(e) => {
+                                onChange={(v) => {
                                     setPreset('custom');
-                                    setRange((r) => ({ ...r, from: e.target.value }));
+                                    setRange((r) => ({ ...r, from: v }));
                                 }}
                             />
                         </FilterField>
                         <FilterField label={t('to')} width="md" className="flex-1 sm:flex-none">
-                            <Input
-                                type="date"
+                            <AppDatePicker
                                 value={range.to}
                                 min={range.from || undefined}
                                 max={todayIST()}
-                                onChange={(e) => {
+                                onChange={(v) => {
                                     setPreset('custom');
-                                    setRange((r) => ({ ...r, to: e.target.value }));
+                                    setRange((r) => ({ ...r, to: v }));
                                 }}
                             />
                         </FilterField>

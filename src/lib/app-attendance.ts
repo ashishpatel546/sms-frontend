@@ -31,6 +31,8 @@ export interface AppFixProgress {
   accuracy: number;
   /** The reading's whole accuracy circle fits inside a zone. */
   inside: boolean;
+  /** The location is settled and the fingerprint/screen-lock prompt is opening (newer apps). */
+  confirming?: boolean;
 }
 
 const PROGRESS_EVENT = 'colegios-app-attendance-progress';
@@ -127,7 +129,7 @@ export const appAttendance = {
     }
     const listener = (e: Event) => {
       const d = (e as CustomEvent<AppFixProgress>).detail;
-      if (d && typeof d.accuracy === 'number') onProgress?.(d);
+      if (d && typeof d.accuracy === 'number') onProgress?.({ ...d, confirming: d.confirming === true });
     };
     window.addEventListener(PROGRESS_EVENT, listener);
     try {

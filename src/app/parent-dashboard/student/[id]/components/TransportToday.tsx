@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import useSWR from 'swr';
 import { useLocale, useTranslations } from 'next-intl';
 import toast from 'react-hot-toast';
@@ -213,7 +214,7 @@ function PlanDialog({ studentId, onClose, onSaved }: { studentId: number; onClos
           </DialogHeader>
           <div className="mt-3 space-y-4 px-0.5">
             <Field label={t('date')} required>
-              <Input type="date" value={date} min={today} max={max} onChange={(e) => setDate(e.target.value)} required />
+              <AppDatePicker value={date} min={today} max={max} onChange={(v) => setDate(v)} required />
             </Field>
             <div className="flex flex-wrap gap-4">
               <Checkbox checked={morning} onChange={(e) => setMorning(e.target.checked)} label={t('legName.MORNING')} />

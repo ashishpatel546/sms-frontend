@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import { hrApi, SalaryComponentDef, EmployeeSalaryConfig } from "@/lib/hr-api";
 import { todayLocalDate } from "@/lib/utils";
 import { useRbac } from "@/lib/rbac";
@@ -421,7 +422,7 @@ export default function SalaryConfigPage() {
             </div>
             <div>
               <label className="text-sm font-medium">{t("salary.effectiveFrom")}</label>
-              <input type="date" value={ctcForm.effectiveFrom} onChange={(e) => setCtcForm((f) => ({ ...f, effectiveFrom: e.target.value }))} className="w-full border rounded-lg px-3 py-2 text-sm mt-1" />
+              <AppDatePicker value={ctcForm.effectiveFrom} onChange={(v) => setCtcForm((f) => ({ ...f, effectiveFrom: v }))} className="mt-1" />
             </div>
             <div>
               <label className="text-sm font-medium">{t("salary.overridesField")}</label>

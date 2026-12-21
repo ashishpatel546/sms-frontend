@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import { useParams, useRouter } from 'next/navigation';
 import useSWR from 'swr';
 import toast, { Toaster } from 'react-hot-toast';
@@ -247,8 +248,8 @@ function DetailsPanel({
               <Field label={t('field.venue')}><Input value={venue} onChange={(e) => setVenue(e.target.value)} /></Field>
             </FieldGrid>
             <FieldGrid columns={2}>
-              <Field label={tc('field.startDate')}><Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} /></Field>
-              <Field label={tc('field.endDate')}><Input type="date" value={endDate} min={startDate || undefined} onChange={(e) => setEndDate(e.target.value)} /></Field>
+              <Field label={tc('field.startDate')}><AppDatePicker value={startDate} onChange={(v) => setStartDate(v)} /></Field>
+              <Field label={tc('field.endDate')}><AppDatePicker value={endDate} min={startDate || undefined} onChange={(v) => setEndDate(v)} /></Field>
             </FieldGrid>
             <Field label={tc('field.remarks')} hint={t('details.remarksHint')}><Textarea rows={2} value={remarks} onChange={(e) => setRemarks(e.target.value)} /></Field>
             <Field label={t('details.resultSummary')} hint={t('details.resultSummaryHint')}><Textarea rows={2} value={resultSummary} onChange={(e) => setResultSummary(e.target.value)} /></Field>

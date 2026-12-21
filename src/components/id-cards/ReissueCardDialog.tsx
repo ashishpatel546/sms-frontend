@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import toast from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
 import {
@@ -312,11 +313,10 @@ export function ReissueCardDialog({
               <span className="text-ink text-[13px] font-medium">
                 {t('validUntil')}
               </span>
-              <input
-                type="date"
+              <AppDatePicker
                 value={validUntil}
-                onChange={(e) => setValidUntil(e.target.value)}
-                className="border-line bg-surface text-ink focus:border-brand mt-1 w-full rounded-md border px-3 py-2 text-[13.5px] outline-none"
+                onChange={(v) => setValidUntil(v)}
+                className="mt-1"
               />
             </label>
             <label className="mt-2 block">

@@ -1095,13 +1095,13 @@ export default function StaffAttendancePage() {
           <label htmlFor="register-date" className="text-ink-soft text-sm font-medium">
             {ts("registerFor")}
           </label>
-          <input
-            id="register-date"
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="border-line min-h-11 rounded-lg border px-3 py-2 text-sm"
-          />
+          <div className="w-44">
+            <AppDatePicker
+                id="register-date"
+              value={date}
+              onChange={(v) => setDate(v)}
+            />
+          </div>
           {hasActiveSearch && (
             <span className="bg-accent-info-tint text-accent-info-deep border-accent-info-edge rounded-full border px-2.5 py-1 text-xs">
               {ts("searchResults", { count: totalRecords })}
@@ -1542,12 +1542,11 @@ export default function StaffAttendancePage() {
 
             <div>
               <label className="text-sm font-medium">{tc("field.date")}</label>
-              <input
-                type="date"
+              <AppDatePicker
                 value={markDate}
                 max={today}
-                onChange={(e) => setMarkDate(e.target.value)}
-                className="w-full border rounded-lg px-3 py-2 text-sm mt-1"
+                onChange={(v) => setMarkDate(v)}
+                className="mt-1"
               />
               <p className="text-[11px] text-gray-500 mt-1">{ts("defaultsToday")}</p>
             </div>

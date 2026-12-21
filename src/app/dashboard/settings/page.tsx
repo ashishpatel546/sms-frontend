@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import toast, { Toaster } from "react-hot-toast";
 import useSWR from "swr";
 import { API_BASE_URL, fetcher } from "@/lib/api";
@@ -586,11 +587,11 @@ export default function SettingsPage() {
                                     </div>
                                     <div>
                                         <label className="block mb-1 text-xs font-medium text-gray-700">{tc("field.startDate")}</label>
-                                        <input type="date" value={newSessionStart} onChange={(e) => setNewSessionStart(e.target.value)} required className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:ring-brand/40 focus:border-brand" />
+                                        <AppDatePicker value={newSessionStart} onChange={(v) => setNewSessionStart(v)} required />
                                     </div>
                                     <div>
                                         <label className="block mb-1 text-xs font-medium text-gray-700">{tc("field.endDate")}</label>
-                                        <input type="date" value={newSessionEnd} onChange={(e) => setNewSessionEnd(e.target.value)} required className="w-full text-sm border-gray-300 rounded-md shadow-sm focus:ring-brand/40 focus:border-brand" />
+                                        <AppDatePicker value={newSessionEnd} onChange={(v) => setNewSessionEnd(v)} required />
                                     </div>
                                 </div>
                                 <button type="submit" disabled={readOnly} title={readOnly ? READ_ONLY_TITLE : undefined} className="w-full px-4 py-2 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed">{t("sessions.create")}</button>
@@ -1114,21 +1115,17 @@ export default function SettingsPage() {
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="block mb-1.5 text-sm font-semibold text-gray-900">{tc("field.startDate")}</label>
-                                    <input
-                                        type="date"
+                                    <AppDatePicker
                                         value={holidayStart}
-                                        onChange={(e) => setHolidayStart(e.target.value)}
-                                        className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-sky-500 focus:border-sky-500 block w-full p-2.5"
+                                        onChange={(v) => setHolidayStart(v)}
                                         required
                                     />
                                 </div>
                                 <div>
                                     <label className="block mb-1.5 text-sm font-semibold text-gray-900">{tc("field.endDate")}</label>
-                                    <input
-                                        type="date"
+                                    <AppDatePicker
                                         value={holidayEnd}
-                                        onChange={(e) => setHolidayEnd(e.target.value)}
-                                        className="bg-white border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-sky-500 focus:border-sky-500 block w-full p-2.5"
+                                        onChange={(v) => setHolidayEnd(v)}
                                         required
                                     />
                                 </div>

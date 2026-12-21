@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import useSWR from "swr";
 import { fetcher } from "@/lib/api";
 import { Loader } from "@/components/ui/Loader";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { formatRupees } from "@/components/ui/Money";
 import { useTranslations } from "next-intl";
 
 export default function FeeReportsDashboard() {
@@ -45,30 +46,31 @@ export default function FeeReportsDashboard() {
                 }
             `}} />
 
-            <div className="flex justify-between items-center mb-6">
-                <div>
-                    <div className="flex items-center gap-3 mb-2 no-print">
-                        <Link href="/dashboard/fees" className="text-sm font-medium text-blue-600 hover:underline">{t("back")}</Link>
+            {/* The shared page header: on a phone the year and Print drop under the
+                title instead of squeezing it into a narrow column. */}
+            <PageHeader
+                className="mb-6"
+                backHref="/dashboard/fees"
+                title={t("title")}
+                description={t("subtitle")}
+                actions={
+                    <div className="flex gap-2 items-center no-print">
+                        <select
+                            value={academicYear}
+                            onChange={(e) => setAcademicYear(e.target.value)}
+                            className="bg-white border border-gray-300 text-sm rounded-lg p-2.5 shadow-sm focus:ring-brand/40 focus:border-brand"
+                        >
+                            <option value="2025-2026">2025-2026</option>
+                            <option value="2026-2027">2026-2027</option>
+                            <option value="2027-2028">2027-2028</option>
+                        </select>
+                        <button onClick={() => window.print()} className="px-4 py-2.5 bg-slate-800 text-white rounded-lg hover:bg-slate-700 transition-colors shadow-sm flex items-center gap-2">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                            {t("print")}
+                        </button>
                     </div>
-                    <h1 className="font-display text-[22px] sm:text-[26px] font-semibold tracking-[-0.02em] text-ink">{t("title")}</h1>
-                    <p className="text-gray-500">{t("subtitle")}</p>
-                </div>
-                <div className="flex gap-4 items-center no-print">
-                    <select
-                        value={academicYear}
-                        onChange={(e) => setAcademicYear(e.target.value)}
-                        className="bg-white border border-gray-300 text-sm rounded-lg p-2.5 shadow-sm focus:ring-brand/40 focus:border-brand"
-                    >
-                        <option value="2025-2026">2025-2026</option>
-                        <option value="2026-2027">2026-2027</option>
-                        <option value="2027-2028">2027-2028</option>
-                    </select>
-                    <button onClick={() => window.print()} className="px-4 py-2.5 bg-slate-800 text-white rounded-lg hover:bg-slate-700 transition-colors shadow-sm flex items-center gap-2">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
-                        {t("print")}
-                    </button>
-                </div>
-            </div>
+                }
+            />
 
             {/* Top Stat Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -77,7 +79,7 @@ export default function FeeReportsDashboard() {
                     <div className="flex justify-between items-start mb-4">
                         <div>
                             <p className="text-sm font-medium text-gray-500">{t("totalExpected")}</p>
-                            <h3 className="text-2xl font-bold text-slate-800 mt-1">₹{(report.totalExpected || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</h3>
+                            <h3 className="text-2xl font-bold text-slate-800 mt-1">{formatRupees(report.totalExpected || 0)}</h3>
                         </div>
                         <div className="p-3 bg-blue-50 rounded-lg text-blue-600">
                             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
@@ -94,7 +96,7 @@ export default function FeeReportsDashboard() {
                     <div className="flex justify-between items-start mb-4">
                         <div>
                             <p className="text-sm font-medium text-gray-500">{t("totalCollected")}</p>
-                            <h3 className="text-2xl font-bold text-green-600 mt-1">₹{(report.totalCollected || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</h3>
+                            <h3 className="text-2xl font-bold text-green-600 mt-1">{formatRupees(report.totalCollected || 0)}</h3>
                         </div>
                         <div className="p-3 bg-green-50 rounded-lg text-green-600">
                             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
@@ -118,7 +120,7 @@ export default function FeeReportsDashboard() {
                     <div className="flex justify-between items-start mb-4">
                         <div>
                             <p className="text-sm font-medium text-gray-500">{t("totalOverdue")}</p>
-                            <h3 className="text-2xl font-bold text-red-600 mt-1">₹{(report.totalOverdue || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</h3>
+                            <h3 className="text-2xl font-bold text-red-600 mt-1">{formatRupees(report.totalOverdue || 0)}</h3>
                         </div>
                         <div className="p-3 bg-red-50 rounded-lg text-red-600">
                             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
@@ -143,8 +145,8 @@ export default function FeeReportsDashboard() {
                         <div>
                             <p className="text-sm font-medium text-gray-500">{t("discountsVsLate")}</p>
                             <div className="mt-1 flex items-baseline gap-2">
-                                <h3 className="text-2xl font-bold text-purple-600">-₹{(report.totalDiscount || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</h3>
-                                <span className="text-sm text-gray-500">/ +₹{(report.totalLateFee || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}</span>
+                                <h3 className="text-2xl font-bold text-purple-600">-{formatRupees(report.totalDiscount || 0)}</h3>
+                                <span className="text-sm text-gray-500">/ +{formatRupees(report.totalLateFee || 0)}</span>
                             </div>
                         </div>
                         <div className="p-3 bg-purple-50 rounded-lg text-purple-600">
@@ -184,15 +186,15 @@ export default function FeeReportsDashboard() {
                     <div className="space-y-4">
                         <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
                             <span className="text-sm font-medium text-gray-600">{t("expected")}</span>
-                            <span className="font-bold text-slate-800">₹{(report.currentMonth?.expected || 0).toLocaleString()}</span>
+                            <span className="font-bold text-slate-800">{formatRupees(report.currentMonth?.expected || 0)}</span>
                         </div>
                         <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg border border-blue-100">
                             <span className="text-sm font-medium text-blue-800">{t("collected")}</span>
-                            <span className="font-bold text-blue-800">₹{(report.currentMonth?.collected || 0).toLocaleString()}</span>
+                            <span className="font-bold text-blue-800">{formatRupees(report.currentMonth?.collected || 0)}</span>
                         </div>
                         <div className="flex justify-between items-center p-3 bg-red-50 rounded-lg border border-red-100">
                             <span className="text-sm font-medium text-red-800">{t("deficit")}</span>
-                            <span className="font-bold text-red-800">₹{((report.currentMonth?.expected || 0) - (report.currentMonth?.collected || 0)).toLocaleString()}</span>
+                            <span className="font-bold text-red-800">{formatRupees((report.currentMonth?.expected || 0) - (report.currentMonth?.collected || 0))}</span>
                         </div>
                     </div>
                 </div>
@@ -230,7 +232,7 @@ export default function FeeReportsDashboard() {
                                             </span>
                                         </td>
                                         <td className="px-4 py-3 text-right text-gray-500">{new Date(tx.paymentDate).toLocaleDateString()}</td>
-                                        <td className="px-4 py-3 text-right font-bold text-slate-800">₹{Number(tx.amountPaid).toFixed(2)}</td>
+                                        <td className="px-4 py-3 text-right font-bold text-slate-800">{formatRupees(tx.amountPaid)}</td>
                                     </tr>
                                 ))}
                                 {report.recentTransactions.length === 0 && (

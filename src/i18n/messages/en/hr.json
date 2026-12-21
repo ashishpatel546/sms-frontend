@@ -592,6 +592,7 @@
       "working": "Finding your location and confirming it is you…",
       "findingPrecise": "Getting a precise location. Stay still for a few seconds…",
       "insideZone": "Location confirmed inside the school zone. Confirm it is you…",
+      "confirmOnPhone": "Location found. Confirm with your fingerprint or screen lock.",
       "promptTitle": "Mark attendance",
       "promptCheckIn": "Check in",
       "promptCheckOut": "Check out",

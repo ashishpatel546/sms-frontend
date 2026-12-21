@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { fetchPdfLogo } from '@/lib/pdf-logo.server';
 import type {
   ResultDataForPDF,
   SchoolInfoForResultPDF,
@@ -9,7 +10,7 @@ import { renderResultPDF } from '@/lib/result-pdf-document';
  * POST /api/result-pdf
  *
  * Accepts student result data from the client, fetches school info server-side,
- * embeds the logo as base64, then generates a PDF via @react-pdf/renderer
+ * embeds the logo (shrunk) as base64, then generates a PDF via @react-pdf/renderer
  * (pure JS – no Chromium).
  *
  * Response header: Content-Disposition: inline      → opens in browser tab (for print)
@@ -59,22 +60,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     // fallback: schoolRaw stays empty, defaults below apply
   }
 
-  // ── Fetch logo → base64 ───────────────────────────────────────────────
-  let logoBase64: string | null = null;
-  const logoUrl =
-    typeof schoolRaw.logoUrl === 'string' ? schoolRaw.logoUrl : null;
-  if (logoUrl) {
-    try {
-      const logoRes = await fetch(logoUrl);
-      if (logoRes.ok) {
-        const buffer = await logoRes.arrayBuffer();
-        const contentType = logoRes.headers.get('content-type') ?? 'image/png';
-        logoBase64 = `data:${contentType};base64,${Buffer.from(buffer).toString('base64')}`;
-      }
-    } catch {
-      // no logo — result renders without it
-    }
-  }
+  // ── Fetch logo, shrunk for the PDF (see fetchPdfLogo) ─────────────────
+  const logoBase64 = await fetchPdfLogo(
+    typeof schoolRaw.logoUrl === 'string' ? schoolRaw.logoUrl : null,
+  );
 
   const schoolInfo: SchoolInfoForResultPDF = {
     name: typeof schoolRaw.name === 'string' ? schoolRaw.name : 'School',

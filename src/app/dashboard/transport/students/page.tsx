@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { AppDatePicker } from "@/components/ui/AppDatePicker";
 import useSWR from 'swr';
 import { useTranslations } from 'next-intl';
 import toast, { Toaster } from 'react-hot-toast';
@@ -316,7 +317,7 @@ function EndTransportDialog({
           </DialogHeader>
           <div className="mt-3 space-y-4">
             <Field label={t('lastDay')} required>
-              <Input type="date" value={lastDay} min={assignment.startDate} onChange={(e) => setLastDay(e.target.value)} required />
+              <AppDatePicker value={lastDay} min={assignment.startDate} onChange={(v) => setLastDay(v)} required />
             </Field>
             <Field label={t('reason')}>
               <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />

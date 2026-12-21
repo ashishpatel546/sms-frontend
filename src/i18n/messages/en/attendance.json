@@ -95,6 +95,7 @@
     "circleSummary": "Circle · {radius}m radius",
     "hintOutline": "Tap each corner of the campus. Tap a point to remove it.",
     "hintCircle": "Drag the centre dot onto your school building.",
+    "twoFingerHint": "Use two fingers to move the map",
     "insideNote": "Staff must stand inside this outline, with a GPS fix precise enough to prove it. Leave room at the edges — a phone accurate to ±20m needs to be at least 20m inside the line.",
     "areaHectares": "{value} hectares",
     "areaSqM": "{value} m²",
