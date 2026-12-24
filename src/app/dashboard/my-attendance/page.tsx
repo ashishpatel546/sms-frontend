@@ -15,6 +15,7 @@ import {
 } from "@/lib/attendance-settings-api";
 import toast, { Toaster } from "react-hot-toast";
 import { todayLocalDate, formatTime } from "@/lib/utils";
+import { SCHOOL_TIMEZONE, schoolTime } from "@/lib/school-time";
 import { describeAccuracy, DEFAULT_TARGET_ACCURACY_M } from "@/lib/geolocation";
 import {
   appAttendance,
@@ -78,7 +79,7 @@ function findHolidayFor(dateStr: string, holidays: HolidayInfo[]): HolidayInfo |
 /** Calculates duration between two HH:mm:ss strings. Returns "HH:MM:SS" or null. */
 /** Today's card already names the date, so only the clock time ("5:21 pm"). */
 function clockTime(val?: string | null): string {
-  return val?.includes("T") ? dayjs(val).format("h:mm a") : formatTime(val);
+  return val?.includes("T") ? schoolTime(val).format("h:mm a") : formatTime(val);
 }
 
 function calcDuration(checkIn?: string, checkOut?: string): string | null {
@@ -101,8 +102,9 @@ const DURATION_STYLES: Record<string, string> = {
   ABSENT: "text-red-500",
   HOLIDAY: "text-sky-600",
 };
-const now = new Date();
 const todayStr = todayLocalDate();
+// The school's year and month (IST), not the device's.
+const [thisYear, thisMonth] = todayStr.split("-").map(Number);
 
 type CheckInState = "idle" | "locating" | "authenticating" | "submitting" | "done" | "error";
 
@@ -170,8 +172,8 @@ export default function MyAttendancePage() {
   const tc = useTranslations("common");
   const locale = useLocale() as Locale;
   const [records, setRecords] = useState<AttendanceRow[]>([]);
-  const [month, setMonth] = useState(now.getMonth() + 1);
-  const [year, setYear] = useState(now.getFullYear());
+  const [month, setMonth] = useState(thisMonth);
+  const [year, setYear] = useState(thisYear);
   const [loading, setLoading] = useState(false);
   const [holidays, setHolidays] = useState<HolidayInfo[]>([]);
 
@@ -283,6 +285,33 @@ export default function MyAttendancePage() {
     return (Array.isArray(raw) ? raw.join(", ") : raw) || fallback;
   }
 
+  // The app can stay open overnight, but `todayStr` and the loaded record
+  // belong to the day the page was loaded. Reload once the date changes, so
+  // yesterday's check-in is not offered for check-out as if it were today's.
+  useEffect(() => {
+    const reloadOnNewDay = () => {
+      if (document.visibilityState === "visible" && todayLocalDate() !== todayStr) {
+        window.location.reload();
+      }
+    };
+    reloadOnNewDay();
+    document.addEventListener("visibilitychange", reloadOnNewDay);
+    const timer = setInterval(reloadOnNewDay, 60_000);
+    return () => {
+      document.removeEventListener("visibilitychange", reloadOnNewDay);
+      clearInterval(timer);
+    };
+  }, []);
+
+  /** The server says an earlier day is still open: show the "contact HR" banner. */
+  const showPendingCheckout = async () => {
+    try {
+      const s = await hrApi.attendance.todayStatus();
+      setTodayRecord(s.todayRecord);
+      setPendingCheckOut(s.pendingCheckOut);
+    } catch { /* the refusal message is still shown */ }
+  };
+
   // Load today's status (todayRecord + pending checkout) on mount
   useEffect(() => {
     let cancelled = false;
@@ -305,7 +334,7 @@ export default function MyAttendancePage() {
         if (cancelled) return;
         setRecords(recs);
         // Sync todayRecord from monthly only if todayStatus hasn't loaded it yet
-        if (month === now.getMonth() + 1 && year === now.getFullYear()) {
+        if (month === thisMonth && year === thisYear) {
           setTodayRecord((prev) => prev ?? recs.find((r) => r.date === todayStr) ?? null);
         }
       } catch (e: any) {
@@ -384,10 +413,7 @@ export default function MyAttendancePage() {
       setCheckInMsg(tm("checkedInAs", { status: t(`attendanceStatus.${(record as any).status as StaffAttendanceStatus}`), time: formatTime((record as any).checkInTime) }));
       setRefreshKey((k) => k + 1);
     } catch (e: any) {
-      const info = e?.info;
-      if (info?.code === "PENDING_CHECKOUT") {
-        setPendingCheckOut({ date: info.pendingDate, checkInTime: "—", daysAgo: 1 });
-      }
+      if (e?.info?.code === "PENDING_CHECKOUT") await showPendingCheckout();
       setCheckInState("error");
       setCheckInMsg(explain(e, tm("checkInFailed")));
     }
@@ -427,6 +453,7 @@ export default function MyAttendancePage() {
       setCheckOutMsg(tm("checkedOutAt", { time: formatTime((record as any).checkOutTime) }));
       setRefreshKey((k) => k + 1);
     } catch (e) {
+      if ((e as ServerError)?.info?.code === "PENDING_CHECKOUT") await showPendingCheckout();
       setCheckOutState("error");
       setCheckOutMsg(explain(e, tm("checkOutFailed")));
     }
@@ -515,7 +542,7 @@ export default function MyAttendancePage() {
           <div>
             <p className="text-sm font-bold text-red-800">{tm("unclosedTitle", { date: pendingCheckOut.date })}</p>
             <p className="text-xs text-red-600 mt-0.5">
-              {tm("unclosedBody", { time: dayjs(pendingCheckOut.checkInTime).format('YYYY-MM-DD HH:mm:ss') })}
+              {tm("unclosedBody", { time: formatTime(pendingCheckOut.checkInTime) })}
             </p>
           </div>
 
@@ -536,7 +563,7 @@ export default function MyAttendancePage() {
       }`}>
         <div className="flex flex-col sm:flex-row sm:items-start gap-4">
           <div className="flex-1">
-            <p className="text-sm font-semibold text-gray-800 mb-0.5">{tm("today", { date: new Date().toLocaleDateString(INTL_LOCALE[locale], { weekday: "long", day: "numeric", month: "long" }) })}</p>
+            <p className="text-sm font-semibold text-gray-800 mb-0.5">{tm("today", { date: new Date().toLocaleDateString(INTL_LOCALE[locale], { timeZone: SCHOOL_TIMEZONE, weekday: "long", day: "numeric", month: "long" }) })}</p>
             {todayRecord ? (
               <div className="flex flex-wrap items-center gap-2 mt-1">
                 <span className={`px-2.5 py-1 rounded-full text-xs font-semibold border ${STATUS_STYLES[todayRecord.status] ?? "bg-gray-100"}`}>{t(`attendanceStatus.${todayRecord.status as StaffAttendanceStatus}`)}</span>
@@ -687,7 +714,7 @@ export default function MyAttendancePage() {
           {MONTH_NUMBERS.map((m) => <option key={m} value={m}>{new Date(2000, m - 1, 1).toLocaleDateString(INTL_LOCALE[locale], { month: "short" })}</option>)}
         </select>
         <select value={year} onChange={(e) => setYear(Number(e.target.value))} className="border rounded-lg px-3 py-2 text-sm">
-          {[now.getFullYear() - 1, now.getFullYear()].map((y) => <option key={y}>{y}</option>)}
+          {[thisYear - 1, thisYear].map((y) => <option key={y}>{y}</option>)}
         </select>
       </div>
 

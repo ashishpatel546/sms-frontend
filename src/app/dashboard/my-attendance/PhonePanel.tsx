@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { CheckCircle2, Smartphone, ShieldCheck, TriangleAlert } from "lucide-react";
 import { INTL_LOCALE, type Locale } from "@/i18n/config";
+import { SCHOOL_TIMEZONE } from "@/lib/school-time";
 import type { AppAttendanceStatus } from "@/lib/hr-api";
 import type { AppAttendanceInfo } from "@/lib/app-attendance";
 import { nativeAppDownloadUrl } from "@/lib/native-app";
@@ -48,9 +49,9 @@ export function PhonePanel({
   const t = useTranslations("hr");
   const locale = useLocale() as Locale;
   const date = (iso: string) =>
-    new Date(iso).toLocaleDateString(INTL_LOCALE[locale], { day: "numeric", month: "short", year: "numeric" });
+    new Date(iso).toLocaleDateString(INTL_LOCALE[locale], { timeZone: SCHOOL_TIMEZONE, day: "numeric", month: "short", year: "numeric" });
   const dateTime = (iso: string) =>
-    new Date(iso).toLocaleString(INTL_LOCALE[locale], { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    new Date(iso).toLocaleString(INTL_LOCALE[locale], { timeZone: SCHOOL_TIMEZONE, day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
   if (notStaff && canCreateOwnProfile) {
     return <OwnStaffProfileCard onCreated={onProfileCreated} />;

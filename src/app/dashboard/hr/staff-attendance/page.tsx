@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { hrApi, StaffAttendanceRecord, AttendanceBypassWindow, StaffBiometric, WebauthnRegistrationPermit, DailyAttendanceSummary, DailyAttendanceStatus, HrPendingCheckoutItem, AttendanceMethod, AttendanceReportInclude } from "@/lib/hr-api";
 import { useRbac } from "@/lib/rbac";
 import { cn, todayLocalDate } from "@/lib/utils";
+import { SCHOOL_TIMEZONE, schoolTime, schoolWallTime } from "@/lib/school-time";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { PIGMENT_CLASS, pigmentFor } from "@/components/ui/pigment";
 import toast, { Toaster } from "react-hot-toast";
@@ -88,7 +89,7 @@ function durationOf(r: AttendanceRow): { text: string | null; invalid: boolean }
 /** `HH:mm:ss` — the clock format the rest of this page already uses. */
 function clock(iso?: string | null): string | null {
   if (!iso) return null;
-  const d = dayjs(iso);
+  const d = schoolTime(iso);
   return d.isValid() ? d.format("HH:mm:ss") : null;
 }
 
@@ -114,8 +115,8 @@ const METHOD_META: Record<AttendanceMethod, { label: string; Icon: typeof MapPin
  * returned alongside the time.
  */
 function defaultResolvedCheckOut(pendingDate: string, checkInTime: string): { checkOutDate: string; checkOutTime: string } {
-  const endOfDay = dayjs(`${pendingDate}T17:00`);
-  const minimum = dayjs(checkInTime).add(1, "hour");
+  const endOfDay = schoolWallTime(pendingDate, "17:00");
+  const minimum = schoolTime(checkInTime).add(1, "hour");
   const chosen = endOfDay.isValid() && endOfDay.isAfter(minimum) ? endOfDay : minimum;
   return { checkOutDate: chosen.format("YYYY-MM-DD"), checkOutTime: chosen.format("HH:mm") };
 }
@@ -526,8 +527,8 @@ export default function StaffAttendancePage() {
    * check the resolve dialog and the backend apply — caught here purely for
    * immediate feedback; the server still has the last word.
    */
-  const markCheckIn = markForm.checkInTime ? dayjs(`${markDate}T${markForm.checkInTime}`) : null;
-  const markCheckOut = markForm.checkOutTime ? dayjs(`${markDate}T${markForm.checkOutTime}`) : null;
+  const markCheckIn = markForm.checkInTime ? schoolWallTime(markDate, markForm.checkInTime) : null;
+  const markCheckOut = markForm.checkOutTime ? schoolWallTime(markDate, markForm.checkOutTime) : null;
   const markError =
     markCheckIn?.isValid() && markCheckOut?.isValid() && !markCheckOut.isAfter(markCheckIn)
       ? checkOutOrderingMessage(markCheckIn, markCheckOut, markDate, ts)
@@ -542,8 +543,8 @@ export default function StaffAttendancePage() {
     if (!markDate) { toast.error(ts("selectDate")); return; }
     if (markError) { toast.error(markError); return; }
     try {
-      const checkInIso = markForm.checkInTime ? dayjs(`${markDate}T${markForm.checkInTime}`).toISOString() : undefined;
-      const checkOutIso = markForm.checkOutTime ? dayjs(`${markDate}T${markForm.checkOutTime}`).toISOString() : undefined;
+      const checkInIso = markForm.checkInTime ? schoolWallTime(markDate, markForm.checkInTime).toISOString() : undefined;
+      const checkOutIso = markForm.checkOutTime ? schoolWallTime(markDate, markForm.checkOutTime).toISOString() : undefined;
 
       await hrApi.attendance.submit({
         staffId: markStaffId,
@@ -643,10 +644,10 @@ export default function StaffAttendancePage() {
     setResolveForm({ checkOutDate, checkOutTime, reason: "FORGOT", hrNote: "", status: "PRESENT" });
   };
 
-  const resolveCheckIn = resolveTarget ? dayjs(resolveTarget.checkInTime) : null;
+  const resolveCheckIn = resolveTarget ? schoolTime(resolveTarget.checkInTime) : null;
   const resolveCheckOut =
     resolveForm.checkOutDate && resolveForm.checkOutTime
-      ? dayjs(`${resolveForm.checkOutDate}T${resolveForm.checkOutTime}`)
+      ? schoolWallTime(resolveForm.checkOutDate, resolveForm.checkOutTime)
       : null;
   /** Client-side echo of the backend's ordering rule, so the error lands before the request does. */
   const resolveError =
@@ -664,7 +665,7 @@ export default function StaffAttendancePage() {
     setResolving(true);
     try {
       const checkOutTime = resolveForm.checkOutTime && resolveForm.checkOutDate
-        ? dayjs(`${resolveForm.checkOutDate}T${resolveForm.checkOutTime}`).toISOString()
+        ? schoolWallTime(resolveForm.checkOutDate, resolveForm.checkOutTime).toISOString()
         : undefined;
       await hrApi.attendance.hrResolvePending({
         staffId: resolveTarget.staffId,
@@ -925,7 +926,7 @@ export default function StaffAttendancePage() {
       {/* Bypass info */}
       {bypass && (
         <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-800">
-          {ts("bypassActiveBanner", { date: new Date(bypass.expiresAt).toLocaleString(INTL_LOCALE[locale]) })}
+          {ts("bypassActiveBanner", { date: new Date(bypass.expiresAt).toLocaleString(INTL_LOCALE[locale], { timeZone: SCHOOL_TIMEZONE }) })}
         </div>
       )}
 
@@ -964,7 +965,7 @@ export default function StaffAttendancePage() {
                           <div key={p.id} className="flex items-center justify-between bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
                             <div>
                               <p className="text-xs font-medium text-amber-800">{ts("staffIdNo", { id: p.staffId })}</p>
-                              <p className="text-xs text-amber-600">{ts("expires", { date: new Date(p.expiresAt).toLocaleString(INTL_LOCALE[locale]) })}</p>
+                              <p className="text-xs text-amber-600">{ts("expires", { date: new Date(p.expiresAt).toLocaleString(INTL_LOCALE[locale], { timeZone: SCHOOL_TIMEZONE }) })}</p>
                             </div>
                             <button onClick={() => handleRevokePermit(p.staffId)} className="text-red-500 hover:text-red-700 text-xs">{ts("revoke")}</button>
                           </div>
@@ -991,7 +992,7 @@ export default function StaffAttendancePage() {
                                 : t("overview.staffNo", { id: String(c.staffId) })}
                             </p>
                             <p className="text-xs text-gray-400">
-                              {ts("deviceRegistered", { name: c.deviceName || ts("unnamed"), date: new Date(c.registeredAt).toLocaleDateString(INTL_LOCALE[locale]) })}
+                              {ts("deviceRegistered", { name: c.deviceName || ts("unnamed"), date: new Date(c.registeredAt).toLocaleDateString(INTL_LOCALE[locale], { timeZone: SCHOOL_TIMEZONE }) })}
                             </p>
                           </div>
                           <button onClick={() => handleDeleteCredential(c.id)} className="text-red-500 hover:text-red-700 text-xs ml-4">{tc("action.delete")}</button>
@@ -1044,7 +1045,7 @@ export default function StaffAttendancePage() {
                             {item.employeeCode && <p className="text-xs text-gray-500">EMP-{item.employeeCode}</p>}
                           </td>
                           <td className="px-4 py-3 tabular-nums text-gray-700">{item.date}</td>
-                          <td className="px-4 py-3 tabular-nums text-gray-700">{dayjs(item.checkInTime).format('HH:mm:ss')}</td>
+                          <td className="px-4 py-3 tabular-nums text-gray-700">{schoolTime(item.checkInTime).format('HH:mm:ss')}</td>
                           <td className="px-4 py-3">
                             <span className={`text-xs font-semibold ${item.daysAgo > 1 ? "text-red-600" : "text-amber-600"}`}>
                               {t("overview.daysShort", { count: item.daysAgo })}
@@ -1074,7 +1075,7 @@ export default function StaffAttendancePage() {
                         </div>
                         <span className={`text-xs font-semibold shrink-0 ${item.daysAgo > 1 ? "text-red-600" : "text-amber-600"}`}>{ts("daysAgo", { count: item.daysAgo })}</span>
                       </div>
-                      <p className="text-xs text-gray-600">{ts("dateCheckedIn", { date: item.date, time: dayjs(item.checkInTime).format('HH:mm:ss') })}</p>
+                      <p className="text-xs text-gray-600">{ts("dateCheckedIn", { date: item.date, time: schoolTime(item.checkInTime).format('HH:mm:ss') })}</p>
                       <button
                         onClick={() => openResolve(item)}
                         className="text-xs bg-orange-600 hover:bg-orange-700 text-white px-3 py-1.5 rounded-lg font-medium"
@@ -1233,7 +1234,7 @@ export default function StaffAttendancePage() {
                       <EventCell
                         time={outTime}
                         source={outSource}
-                        nextDay={Boolean(r.checkOutTime) && dayjs(r.checkOutTime).format("YYYY-MM-DD") !== r.date}
+                        nextDay={!!r.checkOutTime && schoolTime(r.checkOutTime).format("YYYY-MM-DD") !== r.date}
                         emptyLabel={unmarked ? "—" : ts("stillOpen")}
                       />
                     </div>
@@ -1311,7 +1312,7 @@ export default function StaffAttendancePage() {
                         <EventCell
                           time={outTime}
                           source={checkOutSource(r)}
-                          nextDay={Boolean(r.checkOutTime) && dayjs(r.checkOutTime).format("YYYY-MM-DD") !== r.date}
+                          nextDay={!!r.checkOutTime && schoolTime(r.checkOutTime).format("YYYY-MM-DD") !== r.date}
                           emptyLabel={unmarked ? "—" : ts("stillOpen")}
                         />
                       </td>
@@ -1404,7 +1405,7 @@ export default function StaffAttendancePage() {
                 <div className="min-w-0">
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-orange-500">{ts("checkedIn")}</p>
                   <p className="text-sm font-semibold tabular-nums text-orange-900">
-                    {dayjs(resolveTarget.checkInTime).format("HH:mm:ss")}
+                    {schoolTime(resolveTarget.checkInTime).format("HH:mm:ss")}
                   </p>
                 </div>
                 <span aria-hidden className="text-orange-300">→</span>
